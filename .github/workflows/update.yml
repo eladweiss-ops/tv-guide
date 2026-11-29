@@ -1,15 +1,42 @@
 name: Update guide
 
 on:
+  # ההפעלה הראשית: cron של Vercel ב-02:xx UTC שולח workflow_dispatch (calendar-server/api/_kick.js),
+  # כי ה-schedule של GitHub מאחר כל לילה ב-7–10 שעות. ה-schedule נשאר גיבוי בלבד (ראו gate).
   schedule:
-    - cron: "0 3 * * *"   # כל לילה, 03:00 UTC (בישראל 05:00 או 06:00)
-  workflow_dispatch:        # הרצה ידנית מלשונית Actions
+    - cron: "0 3 * * *"
+  workflow_dispatch:        # ההפעלה מהשרת, או ידנית מלשונית Actions
 
 permissions:
   contents: write
+  actions: read
+
+concurrency:                # לעולם לא שתי ריצות במקביל (ההפעלה מהשרת + הגיבוי)
+  group: update-guide
+  cancel-in-progress: false
 
 jobs:
+  # גיבוי: ריצת schedule (המאחרת) מדלגת אם כבר הייתה היום ריצה מוצלחת, כדי לא לבנות את הלוח פעמיים
+  # (ריצה שנייה שבה וואלה נכשל בערוץ הייתה מחליפה לוח מלא בלוח מקוצר). workflow_dispatch רץ תמיד.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      run: ${{ steps.g.outputs.run }}
+    steps:
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          today=$(date -u +%F)
+          n=$(gh api -X GET "repos/${{ github.repository }}/actions/workflows/update.yml/runs" -f status=success -f "created=>=${today}T00:00:00Z" --jq '.total_count' || echo 0)
+          echo "successful runs today: $n"
+          if [ "${n:-0}" -gt 0 ]; then echo "run=0" >> "$GITHUB_OUTPUT"; echo "::notice::already updated today, skipping fallback"; else echo "run=1" >> "$GITHUB_OUTPUT"; echo "::warning::fallback run - the 02:00 UTC kick from Vercel did not happen"; fi
+
   update:
+    needs: gate
+    if: needs.gate.outputs.run == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

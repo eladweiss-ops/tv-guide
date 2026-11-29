@@ -335,7 +335,7 @@ test("watch-check: בלי CRON_SECRET 503, סוד שגוי/חסר 401, נכון 
 test("vercel.json: cron יומי על /api/watch-check", async () => {
   const { readFileSync } = await import("node:fs");
   const v = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
-  assert.deepEqual(v.crons, [{ path: "/api/watch-check", schedule: "0 6 * * *" }]);
+  assert.deepEqual(v.crons, [{ path: "/api/watch-check", schedule: "0 6 * * *" }, { path: "/api/watch-check", schedule: "0 2 * * *" }]); // השני: ⏰ הפעלת העדכון הלילי (_kick.js)
 });
 
 test("remPayload: תזכורת צפייה בנטפליקס = 'הגיע הזמן לצפות', לא 'מתחיל עכשיו'", async () => {

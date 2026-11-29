@@ -35,6 +35,13 @@ test("לוח ישן מ-30 שעות", () => {
   assert.ok(r.problems.some((p) => p.includes("לא התעדכן")));
 });
 
+test("⏰ הלוח לא נבנה הבוקר (נבנה אתמול בערב, עדיין פחות מ-30 שעות)", () => {
+  const late = (p) => p.includes("לא נבנה מחדש הבוקר");
+  assert.ok(evaluateGuide(fakeGuide({ updated: "2026-10-29T13:00:00Z" }), NOW).problems.some(late)); // 10:00 UTC, נבנה אתמול
+  assert.ok(!evaluateGuide(fakeGuide({ updated: "2026-10-29T13:00:00Z" }), new Date("2026-10-30T03:30:00Z")).problems.some(late)); // לפני 04:00 – עוד מוקדם
+  assert.ok(!evaluateGuide(fakeGuide({ updated: "2026-10-30T02:10:00Z" }), NOW).problems.some(late)); // נבנה היום
+});
+
 test("ערוץ ללא תוכניות היום מסומן", () => {
   const r = evaluateGuide(fakeGuide({ skip: { k12: [day(0)] } }), NOW);
   assert.ok(r.problems.some((p) => p.startsWith("קשת 12") && p.includes("1 מתוך 4")));

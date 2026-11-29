@@ -149,3 +149,8 @@ Hobby שומר לוגים שעה בלבד. לכן כל מה שקורה לתזכ�
 
 ה-cron היומי מתזמן ב-QStash הודעה `{canary:1, at}` ל-`/api/fire` בעוד 5 דקות (אותו `fireDest` ואותו אימות כמו תזכורת, dedup יומי). הירי רושם `stats/canary.json` `{at, ok, lag}` (`ok` = הגיע עד 10 דקות מהמתוכנן). סטטוס ציבורי בלי מידע אישי: `GET /api/status` (rewrite ל-`/api/push?status=1`, מטמון 60 שניות, 30 לדקה ל-IP) → `{scheduler, canaryAt, canaryOk, canaryPlan, canaryLag}`. `tools/monitor/health.mjs` מתריע אם הירי האחרון ישן מ-26 שעות, באיחור, או תוזמן ולא הגיע תוך שעתיים; 404 (לפני פריסה) לא נחשב תקלה.
 **בלי פונקציה חדשה:** Vercel Hobby מגביל ל-12 פונקציות (יש 11), ולכן `/api/team-sync` ו-`/api/status` הם rewrites (נבדק ב-`security.test.mjs`).
+
+## ⏰ הפעלת העדכון הלילי (`api/_kick.js`)
+
+cron שני ב-`vercel.json` (`0 2 * * *`) על אותו נתיב `/api/watch-check`; ה-handler מזהה אותו לפי `x-vercel-cron-schedule` (או ידנית `?job=kick`, אותו `CRON_SECRET`) ושולח `POST .../actions/workflows/update.yml/dispatches` עם `GH_DISPATCH_TOKEN`. פעם ביום (`stats/kick.json` = `{d, at, ok, st, alerted}`; נכשל = מנסים שוב בהפעלה הבאה). כשל → טלגרם פעם ביום. בלי הטוקן → מדלג בשקט. מתג: `KICK_OFF=1`. הגדרת הטוקן: `tools/set-gh-dispatch.ps1` (אלעד).
+

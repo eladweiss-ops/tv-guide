@@ -59,6 +59,8 @@
 
 ## 4. צינור הנתונים (GitHub Action `update.yml`, כל לילה 03:00 UTC + הרצה ידנית)
 
+**הפעלה:** השרת מפעיל את העדכון בעצמו – cron שני של Vercel (`0 2 * * *`, Hobby: מתישהו בתוך השעה) על `/api/watch-check`, מזוהה לפי הכותרת `x-vercel-cron-schedule`, שולח `workflow_dispatch` (`api/_kick.js`, טוקן `GH_DISPATCH_TOKEN` ב-Vercel בלבד: Fine-grained, רק המאגר הזה, Actions read/write; מגדירים עם `tools/set-gh-dispatch.ps1`). למה: ה-schedule של GitHub איחר כל לילה ב-7–10 שעות (נמדד 9–28.11.2026). 02:xx UTC כדי לסיים לפני הדחיפה של המחשב בבית (07:30 ישראל = 04:30 UTC בקיץ). ה-schedule של 03:00 נשאר **גיבוי בלבד**: ה-job `gate` מדלג עליו אם כבר הייתה היום ריצה מוצלחת; `concurrency` מונע שתי ריצות במקביל. כשל בהפעלה → טלגרם מהשרת (פעם ביום); הניטור מתריע "הלוח לא נבנה מחדש הבוקר" מ-04:00 UTC (`T.GUIDE_REBUILT_BY_UTC`). מתג חירום: `KICK_OFF=1`.
+
 סדר: `archive_past.mjs` (לפני שהלוח נבנה מחדש: כל יום שעבר מ-guide.json הקודם נשמר ב-`past/YYYY-MM-DD.json`, שבוע אחורה, ו-`past/index.json`; הלוח מציג אותם בפס הימים ומוריד יום רק כשבוחרים בו) → `scrape.mjs --all --range 3690 3850` → `enrich13` (רשת 13) → `enrich_sport1` → `enrich_sport5` → `enrich_kan` (כאן 11) → `enrich_one` → `enrich_keshet` (קשת/mako) → `extra_channels` (ערוץ 14, i24NEWS, כאן חינוכית, ערוץ הכנסת) → `enrich_hot --apply-cache` → `desc_memory` (זיכרון תקצירים: אותו ערוץ+שם, אותו תקציר ב-2 ימים לפחות, שם עם תקציר אחר נפסל; `desc-memory.json`, 30 יום) → `netflix` (אם יש `TMDB_API_KEY`; בונה `netflix.json` ו-`disney.json`. ל-TMDB אין נתוני דיסני+ בישראל, לכן דיסני+ לפי הקטלוג בבריטניה, `region:"GB"`, והלקוח מציג "ייתכנו הבדלים בישראל") → commit.
 כל שלב העשרה `continue-on-error` ויוצא עם 0 בכישלון – אף פעם לא שובר את הלוח.
 

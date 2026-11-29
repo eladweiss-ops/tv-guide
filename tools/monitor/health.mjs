@@ -10,7 +10,8 @@ import { fileURLToPath } from "node:url";
 
 // ───────── ספים (לשנות כאן בלבד) ─────────
 export const T = {
-  GUIDE_MAX_AGE_H: 30,        // guide.json.updated – הפעולה הלילית רצה כל 24 ש', 30 נותן מרווח לשעות איחור
+  GUIDE_MAX_AGE_H: 30,
+  GUIDE_REBUILT_BY_UTC: 4,    // ⏰ השרת מפעיל את העדכון ב-02:xx UTC (~9 דק׳). מ-04:00 UTC בלי בנייה של היום = ההפעלה לא קרתה (הגיבוי של GitHub מאחר שעות)        // guide.json.updated – הפעולה הלילית רצה כל 24 ש', 30 נותן מרווח לשעות איחור
   NETFLIX_MAX_AGE_H: 36,
   NETFLIX_MIN_ITEMS: 120, // אחרי הרחבת השורות (≈250); פחות מזה = שורות חסרות
   DISNEY_MAX_AGE_H: 36,
@@ -68,6 +69,8 @@ export function evaluateGuide(guide, now = new Date()) {
     info.updated = guide.updated;
     const age = hoursSince(guide.updated, now); info.guideAgeH = Math.round(age * 10) / 10;
     if (!(age < T.GUIDE_MAX_AGE_H)) problems.push("הלוח לא התעדכן " + fmtAge(age) + " (מותר עד " + T.GUIDE_MAX_AGE_H + " שעות)");
+    else if (now.getUTCHours() >= T.GUIDE_REBUILT_BY_UTC && String(new Date(guide.updated).toISOString()).slice(0, 10) < now.toISOString().slice(0, 10))
+      problems.push("הלוח לא נבנה מחדש הבוקר (העדכון האחרון " + fmtAge(age) + "): ההפעלה מהשרת ב-02:00 UTC לא קרתה");
   }
   if (progs.length < T.MIN_PROGRAMS) problems.push("מעט מדי תוכניות בלוח: " + progs.length + " (מינימום " + T.MIN_PROGRAMS + ")");
   if (chans.length < T.MIN_CHANNELS) problems.push("מעט מדי ערוצים: " + chans.length + " (מינימום " + T.MIN_CHANNELS + ")");

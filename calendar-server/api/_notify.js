@@ -36,7 +36,7 @@ export function buildMessage(src, total, skipped = 0) {
   return lines.map((l) => RLM + l).join("\n");
 }
 
-async function sendTelegram(text, token, chat) {
+export async function sendTelegram(text, token, chat) {
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
     const r = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {

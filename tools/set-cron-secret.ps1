@@ -8,9 +8,8 @@ $repo = Split-Path -Parent $PSScriptRoot
 Set-Location (Join-Path $repo "calendar-server")
 $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 $s = -join ($bytes | ForEach-Object { $_.ToString("x2") })
-cmd /c "npx vercel env rm CRON_SECRET production -y 2>&1" | Out-Null   # אם לא קיים – לא משנה
-$s | cmd /c "npx vercel env add CRON_SECRET production --sensitive 2>&1" | Out-Null
-if ($LASTEXITCODE -ne 0) { Fail "Vercel env add" }
+$o = $s | cmd /c "npx vercel env add CRON_SECRET production --sensitive --force 2>&1"
+if ($LASTEXITCODE -ne 0) { Write-Host ($o -join "`n"); Fail "Vercel env add" }
 $s | gh secret set CRON_SECRET --repo eladweiss-ops/tv-guide
 if ($LASTEXITCODE -ne 0) { Fail "gh secret set" }
 Write-Host "CRON_SECRET OK (Vercel + GitHub). עכשיו להריץ deploy-server.ps1" -ForegroundColor Green

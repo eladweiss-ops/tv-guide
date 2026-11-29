@@ -1,4 +1,4 @@
-# tools/set-cron-secret.ps1 – מחליף את CRON_SECRET בערך חדש אחד, גם ב-Vercel וגם ב-GitHub Actions (רק אלעד מריץ).
+﻿# tools/set-cron-secret.ps1 – מחליף את CRON_SECRET בערך חדש אחד, גם ב-Vercel וגם ב-GitHub Actions (רק אלעד מריץ).
 # למה: העדכון הלילי ב-GitHub קורא לשרת (/api/team-sync) כדי ליצור תזכורות קבוצה מיד אחרי שהלוח מתעדכן,
 # וצריך את אותו סוד כמו ב-Vercel. הערך הקיים ב-Vercel רגיש ואי אפשר לקרוא אותו, לכן מחליפים בחדש.
 # הרצה: powershell -ExecutionPolicy Bypass -File C:\Users\eladw\tv-guide\tools\set-cron-secret.ps1   ואחריו deploy-server.ps1

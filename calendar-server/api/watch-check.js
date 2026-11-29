@@ -18,7 +18,7 @@ import { GUIDE_URL } from "./_wcheck.js";
 import { logEv, cleanLog } from "./_rlog.js"; // יומן התזכורות (30 יום)
 import { scheduleCanary } from "./_canary.js"; // 🐤 בדיקה יומית של QStash → /api/fire
 import { listJson as listJ } from "./_db.js";
-import { kickGuide, KICK_SCHEDULE } from "./_kick.js"; // ⏰ הפעלת העדכון הלילי בשעה קבועה (cron 02:xx UTC)
+import { kickGuide, KICK_SCHEDULE, MAIN_SCHEDULE } from "./_kick.js"; // ⏰ הפעלת העדכון הלילי בשעה קבועה (cron 02:xx UTC)
 
 export const TEAM_STATS = "stats/teamsync.json"; // {u: updated של הלוח, at, done, added, users}
 // הלוח הטרי מ-GitHub Pages (עוקף את המטמון של 10 דקות ואת המטמון של ה-CDN): רגע אחרי commit של העדכון הלילי
@@ -94,7 +94,10 @@ export default async function handler(req, res, d = {}) {
   }
   // ⏰ cron שני ב-vercel.json, אותו נתיב: Vercel מסמנת איזה לוח זמנים הפעיל בכותרת x-vercel-cron-schedule (או ידנית: ?job=kick)
   const cronSched = String((req.headers && req.headers["x-vercel-cron-schedule"]) || "");
-  if ((req.query && req.query.job === "kick") || cronSched === KICK_SCHEDULE) {
+  // בטוח בכשל: אם הכותרת חסרה או בפורמט אחר, הפעלה בשעה 02 UTC שאינה ה-cron של 06:00 היא kick – אף פעם לא הבדיקה המלאה
+  // (שהייתה שולחת פוש של נטפליקס/עונות ב-04:00–05:00 בלילה)
+  const hourUtc = new Date(d.now ? d.now() : Date.now()).getUTCHours();
+  if ((req.query && req.query.job === "kick") || cronSched === KICK_SCHEDULE || (cronSched !== MAIN_SCHEDULE && hourUtc === 2)) {
     if (req.method !== "GET") return res.status(405).end();
     const au = cronAuth(req);
     if (au !== 200) return res.status(au).json({ error: au === 503 ? "not configured" : "unauthorized" });

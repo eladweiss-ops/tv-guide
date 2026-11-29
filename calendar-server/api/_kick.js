@@ -8,6 +8,7 @@ import { ilDay } from "./_rlog.js";
 import { sendTelegram } from "./_notify.js";
 
 export const KICK_SCHEDULE = "0 2 * * *"; // חייב להיות זהה ל-vercel.json (נבדק ב-kick.test.mjs)
+export const MAIN_SCHEDULE = "0 6 * * *"; // ה-cron היומי הרגיל של watch-check
 export const KICK = "stats/kick.json"; // {d, at, ok, st, alerted}
 export const KICK_URL = "https://api.github.com/repos/eladweiss-ops/tv-guide/actions/workflows/update.yml/dispatches";
 

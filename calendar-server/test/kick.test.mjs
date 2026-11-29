@@ -6,7 +6,7 @@ console.error = () => {}; console.log = () => {};
 delete process.env.FIREBASE_SERVICE_ACCOUNT;
 const { memBackend } = await import("./helpers/fakedb.mjs");
 (await import("../api/_db.js"))._setBackend(memBackend());
-const { kickGuide, KICK_SCHEDULE, KICK_URL } = await import("../api/_kick.js");
+const { kickGuide, KICK_SCHEDULE, MAIN_SCHEDULE, KICK_URL } = await import("../api/_kick.js");
 const wc = await import("../api/watch-check.js");
 
 const NOW = Date.parse("2026-11-29T02:07:00Z");
@@ -72,3 +72,22 @@ test("watch-check: הכותרת של ה-cron השני → kick בלבד; בלי 
   await wc.default({ method: "GET", query: { job: "kick" }, headers: { authorization: "Bearer cron-test" } }, res, { kickGuide: kick });
   assert.equal(called, 2);
 });
+
+test("watch-check: בלי כותרת בשעה 02 UTC → kick, אף פעם לא הבדיקה המלאה; ה-cron של 06:00 לא נחטף", async () => {
+  process.env.CRON_SECRET = "cron-test";
+  let kicks = 0; const kick = async () => { kicks++; return { ok: true }; };
+  const auth = { authorization: "Bearer cron-test" };
+  let res = mockRes();
+  await wc.default({ method: "GET", query: {}, headers: auth }, res, { kickGuide: kick, now: () => Date.parse("2026-11-29T02:41:00Z") });
+  assert.equal(kicks, 1); assert.deepEqual(res.body, { ok: true });
+  res = mockRes(); // כותרת בפורמט לא צפוי, עדיין 02 UTC
+  await wc.default({ method: "GET", query: {}, headers: { ...auth, "x-vercel-cron-schedule": "0 2 * * * " } }, res, { kickGuide: kick, now: () => Date.parse("2026-11-29T02:05:00Z") });
+  assert.equal(kicks, 2);
+  // ה-cron הרגיל עם הכותרת שלו לא הופך ל-kick גם אם (בתיאוריה) רץ ב-02
+  let ran = 0;
+  res = mockRes();
+  await wc.default({ method: "GET", query: {}, headers: { ...auth, "x-vercel-cron-schedule": MAIN_SCHEDULE } }, res,
+    { kickGuide: kick, now: () => Date.parse("2026-11-29T02:05:00Z"), scheduleTonight: async () => { ran++; throw new Error("stop"); }, runFollowCheck: undefined, readJson: async (p, f) => f, writeJson: async () => {} });
+  assert.equal(kicks, 2); assert.equal(ran, 1);
+});
+

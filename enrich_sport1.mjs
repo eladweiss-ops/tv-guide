@@ -7,6 +7,8 @@ import { fillGaps, nextDays } from "./fill.mjs";
 
 const BASE = "https://sport1.maariv.co.il/broadcast-schedule/";
 const SITE = { 1: "2", 2: "3", 3: "4", 4: "5", 6: "1" }; // מספר הערוץ → channel_id באתר
+// ערוץ שוואלה הפסיק לפרסם (ספורט 1: הדף ריק מ-2.12.2026) – בונים אותו מהאתר, באותו מזהה כמו קודם (תזכורות/מועדפים נשמרים)
+export const FALLBACK = { 1: { id: "3540", name: "ספורט 1 HD", prov: "yes" } };
 const HEADERS = { "user-agent": "Mozilla/5.0 (personal TV guide)", "accept-language": "he" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -14,6 +16,17 @@ function clean(s) {
   return String(s || "").replace(/<[^>]+>/g, "")
     .replace(/&#(\d+);/g, (m, d) => String.fromCharCode(+d)).replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'")
     .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+}
+
+// ערוץ שאין בלוח (אין ערוץ עם המספר הזה) – מוסיפים אותו מהאתר. items: [{start,title,desc,lv}]
+export function addMissing(guide, no, items) {
+  const fb = FALLBACK[no];
+  if (!fb || items.length < 10) return 0;
+  if (guide.channels.some((c) => sportNo(c.name) === +no && guide.programs.some((p) => String(p.ch) === String(c.id)))) return 0;
+  guide.programs = guide.programs.filter((p) => String(p.ch) !== fb.id);
+  if (!guide.channels.some((c) => String(c.id) === fb.id)) guide.channels.push({ ...fb });
+  for (const x of items) { const p = { ch: fb.id, start: x.start, title: x.title }; if (x.desc) p.desc = x.desc; if (x.lv != null) p.lv = x.lv; guide.programs.push(p); }
+  return items.length;
 }
 
 // [{time:"19:05", name, desc}]
@@ -107,6 +120,8 @@ async function main() {
       const dd = it.desc && key(it.desc).startsWith(key(it.name)) ? "" : it.desc || "";
       items.push({ start: day + "T" + it.time, title: it.name, desc: dd, lv: it.live ? 1 : 0 });
     }
+    const added = addMissing(guide, no, items);
+    if (added) { console.log(`ספורט ${no}: לא נמצא בוואלה – נבנה מהאתר (${added} שידורים, ${new Set(items.map((x) => x.start.slice(0, 10))).size} ימים)`); filled += added; continue; }
     filled += fillGaps(guide, ids, items);
   }
   console.log(`ספורט 1: ${ok} עמודים נקראו, ${fail} נכשלו, ${n} תוכניות קיבלו פירוט, ${filled} שידורים הושלמו בימים חסרים`);

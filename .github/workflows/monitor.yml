@@ -50,6 +50,8 @@ jobs:
           if [ "${{ inputs.force_summary }}" = "true" ]; then F="--force"; else F=""; fi
           echo "mode=$(node tools/monitor/notify.mjs --print-mode --state monitor-state.json $F)" >> "$GITHUB_OUTPUT"
       - name: Health check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node tools/monitor/health.mjs --out health.json > /dev/null
       - name: UX run (summary only; כולל ביקורת פריסה - tools/qa/audit.cjs)
         if: steps.mode.outputs.mode != 'check'

@@ -180,6 +180,24 @@ test("המחשב בבית מחכה לאישור קוד", async () => {
   assert.equal(p.length, 1); assert.ok(p[0].includes("enrich_hot.mjs") && p[0].includes("trust.ps1"));
 });
 
+test("🏠 המחשב בבית: \"ok\" ישן לא מסתיר משימה תקועה – בודקים את הקומיט האחרון מהבית", async () => {
+  const { evaluateHome, lastHomePush } = await import("./health.mjs");
+  const now = new Date("2026-12-07T19:00:00Z");
+  assert.deepEqual(evaluateHome({ status: "ok" }, "2026-12-06T05:00:00Z", now).problems, []);
+  const p = evaluateHome({ status: "ok" }, "2026-11-28T13:13:49Z", now).problems;
+  assert.equal(p.length, 1); assert.ok(p[0].includes("לא העלה") && p[0].includes("28.11"));
+  assert.equal(evaluateHome({ status: "ok" }, null, now).problems.length, 1);        // לא נמצא בכלל
+  assert.deepEqual(evaluateHome({ status: "ok" }, undefined, now).problems, []);     // API נכשל: לא מתריעים
+  // מחכה לאישור + ישן: הודעה אחת (האישור), לא שתיים
+  assert.equal(evaluateHome({ status: "needs-approval", files: ["x.mjs"] }, "2026-11-28T13:13:49Z", now).problems.length, 1);
+  const res = (status, body) => async () => ({ status, json: async () => body });
+  const list = [{ commit: { message: "Update guide", committer: { date: "2026-12-07T02:27:59Z" } } },
+                { commit: { message: "Israeli sources (home computer)", committer: { date: "2026-11-28T13:13:49Z" } } }];
+  assert.equal(await lastHomePush(res(200, list), ""), "2026-11-28T13:13:49Z");
+  assert.equal(await lastHomePush(res(200, list.slice(0, 1)), ""), null);
+  assert.equal(await lastHomePush(res(403, {}), ""), undefined);
+});
+
 test("תקצירים: רק 72 השעות הקרובות, ואחרי העתקה לפי שם באותו ערוץ (כמו באפליקציה)", () => {
   const now = new Date("2026-10-31T18:00:00Z"); // 20:00 בישראל
   const programs = [

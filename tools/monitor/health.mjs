@@ -19,7 +19,8 @@ export const T = {
   MIN_PROGRAMS: 20000,        // סה״כ תוכניות (בפועל ~29.7K)
   MIN_CHANNELS: 120,          // בפועל 169
   MIN_SYNOPSIS_PCT: 38,       // % תוכניות עם תקציר ב-72 השעות הקרובות, אחרי העתקה לפי שם (31.10: 46.9%)
-  EXTRA_CACHE_MAX_AGE_H: 48,  // extra-cache.json: x14 .at (המחשב בבית)
+  EXTRA_CACHE_MAX_AGE_H: 48,  // extra-cache.json: x14 .at (הערה: מ-12.2026 גם GitHub מצליח למשוך את ערוץ 14 ומרענן את .at – לכן זה לא דופק לב של הבית)
+  HOME_PUSH_MAX_AGE_H: 72,    // 🏠 הקומיט האחרון "Israeli sources (home computer)". home-status.json לא מספיק: "ok" לא נדחף שוב, ואם הדחיפה נכשלת (30.11) נשאר "ok" ישן
   HOT_SAMPLE: 8,              // כמה ערוצי HOT לדגום
   HOT_SAMPLE_MIN_OK: 0.5,     // חלק מהדגימה שחייב להיות עם תוכניות היום
   CANARY_MAX_AGE_H: 26,       // 🐤 הבדיקה היומית (QStash → /api/fire) רצה כל 24 ש' מה-cron של 06:00 UTC
@@ -153,12 +154,36 @@ export function evaluateCaches(hot, extra, now = new Date()) {
 
 // home-status.json: המחשב בבית דוחף אותו כשהמשימה עצרה כי קוד חדש מחכה לאישור (tools/home/runner.ps1)
 export const TRUST_CMD = String.raw`powershell -ExecutionPolicy Bypass -File C:\Users\eladw\tv-guide\tools\home\trust.ps1`;
-export function evaluateHome(st) {
+export const HOME_MSG = "Israeli sources (home computer)"; // hot-local.ps1
+// lastPush: תאריך (ISO) של הקומיט האחרון מהבית, null = לא נמצא ברשימה, undefined = לא ידוע (ה-API נכשל: לא מתריעים)
+export function evaluateHome(st, lastPush, now = new Date()) {
   const problems = [], info = { status: (st && st.status) || "unknown" };
   if (st && st.status === "needs-approval") {
     problems.push("המחשב בבית מחכה לאישור קוד חדש (" + (st.files || []).join(", ") + "). להריץ ב-PowerShell: " + TRUST_CMD);
   }
+  if (lastPush !== undefined) {
+    info.lastPush = lastPush;
+    const age = lastPush ? hoursSince(lastPush, now) : Infinity;
+    if (lastPush) info.lastPushAgeH = Math.round(age * 10) / 10;
+    if (!(age < T.HOME_PUSH_MAX_AGE_H) && !problems.length) {
+      problems.push("המחשב בבית לא העלה נתונים (HOT/ערוץ 14) " + (lastPush ? "מאז " + new Date(lastPush).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric" }) : "כבר הרבה זמן") + ". לבדוק את runner.log ב-%LOCALAPPDATA% (תיקייה tv-guide-runner)");
+    }
+  }
   return { problems, info };
+}
+
+// הקומיט האחרון מהבית, דרך GitHub API (ציבורי; GITHUB_TOKEN אם יש, למכסה)
+export async function lastHomePush(fetchFn = fetch, token = process.env.GITHUB_TOKEN) {
+  try {
+    const h = { accept: "application/vnd.github+json", "user-agent": "tv-guide-monitor" };
+    if (token) h.authorization = "Bearer " + token;
+    const r = await fetchFn("https://api.github.com/repos/eladweiss-ops/tv-guide/commits?per_page=100", { headers: h });
+    if (r.status !== 200) return undefined;
+    const list = await r.json();
+    if (!Array.isArray(list)) return undefined;
+    const c = list.find((x) => x && x.commit && String(x.commit.message).startsWith(HOME_MSG));
+    return c ? c.commit.committer.date : null;
+  } catch (e) { return undefined; }
 }
 
 // 🐤 GET /api/status של השרת: {canaryAt, canaryOk, canaryPlan, canaryLag}. st=null (404, לפני פריסה) או בלי השדות = עוד לא נפרס: לא תקלה
@@ -235,7 +260,8 @@ export async function runHealth({ base = SITE, server = SERVER, fetchFn = fetch,
   if (hot && extra) { const c = evaluateCaches(hot, extra, now); problems.push(...c.problems); info.caches = c.info; }
   try { // לא חובה: הקובץ קיים רק אחרי שהמשימה בבית רצה פעם אחת עם runner.ps1
     const r = await get(fetchFn, base + "home-status.json?" + nb);
-    if (r.status === 200) { const h = evaluateHome(await r.json()); problems.push(...h.problems); info.home = h.info; }
+    const st = r.status === 200 ? await r.json().catch(() => null) : null;
+    const h = evaluateHome(st, await lastHomePush(fetchFn), now); problems.push(...h.problems); info.home = h.info;
   } catch (e) {}
   // שרת – GET בלבד
   await check("/api/push", server + "/api/push", async (r) => { const j = await r.json().catch(() => null); if (!j || j.scheduler !== true) { problems.push("/api/push: ה-scheduler אינו פעיל"); return false; } return true; });

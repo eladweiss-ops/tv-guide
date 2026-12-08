@@ -461,11 +461,11 @@ export function parseTop10(html, now = Date.now()) {
   return out.filter((e) => { const k = e.nfid || e.title.toLowerCase(); if (once.has(k)) return false; once.add(k); return true; });
 }
 
-export async function fetchTop10(type) {
+export async function fetchTop10(type, now = Date.now()) {
   try {
     const res = await fetch(TOP10_URLS[type], { headers: { "user-agent": BROWSER_UA, "accept-language": "en-US,en;q=0.9", accept: "text/html" }, signal: AbortSignal.timeout(20000) });
     if (!res || !res.ok) { console.log("top10 " + type + ": HTTP " + (res && res.status)); return []; }
-    return parseTop10(await res.text());
+    return parseTop10(await res.text(), now);
   } catch (e) {
     console.log("top10 " + type + ": " + e.message);
     return [];
@@ -718,7 +718,7 @@ async function buildService(svc, ctx) {
   refs.top10 = [];
   if (svc.top10 && ctx.top10 !== false) {
     try {
-      const [etv, emv] = await Promise.all([fetchTop10("tv"), fetchTop10("movie")]);
+      const [etv, emv] = await Promise.all([fetchTop10("tv", ctx.now ?? Date.now()), fetchTop10("movie", ctx.now ?? Date.now())]);
       const [mtv, mmv] = await Promise.all([matchTop10(tmdb, etv, "tv", catalog), matchTop10(tmdb, emv, "movie", catalog)]);
       const all = mergeRow(mtv, mmv, (a, b) => a.rank - b.rank, 20);
       for (const r of all) {

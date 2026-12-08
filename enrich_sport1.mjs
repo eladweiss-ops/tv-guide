@@ -10,6 +10,7 @@ const SITE = { 1: "2", 2: "3", 3: "4", 4: "5", 6: "1" }; // מספר הערוץ 
 // ערוץ שוואלה הפסיק לפרסם (ספורט 1: הדף ריק מ-2.12.2026) – בונים אותו מהאתר, באותו מזהה כמו קודם (תזכורות/מועדפים נשמרים)
 export const FALLBACK = { 1: { id: "3540", name: "ספורט 1 HD", prov: "yes" } };
 const HEADERS = { "user-agent": "Mozilla/5.0 (personal TV guide)", "accept-language": "he" };
+const MIN_DAY = 6; // פחות מזה ביום בוואלה = יום חלקי (כמו minPerDay של fillGaps)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function clean(s) {
@@ -27,6 +28,16 @@ export function addMissing(guide, no, items) {
   if (!guide.channels.some((c) => String(c.id) === fb.id)) guide.channels.push({ ...fb });
   for (const x of items) { const p = { ch: fb.id, start: x.start, title: x.title }; if (x.desc) p.desc = x.desc; if (x.lv != null) p.lv = x.lv; guide.programs.push(p); }
   return items.length;
+}
+
+// יום חלקי בוואלה (פחות מ-MIN_DAY) ביום שהאתר מפרסם בו לוח מלא: מוחקים אותו, כדי ש-fillGaps יכניס את הלוח של האתר במקומו
+// (אחרת נשארות המשבצות החלקיות לצד האתר, כפולות ומוזזות). fullDays: Set של YYYY-MM-DD
+export function dropPartialDays(guide, ids, fullDays) {
+  const set = new Set(ids.map(String)), cnt = new Map();
+  for (const p of guide.programs) if (set.has(String(p.ch))) { const k = p.ch + "|" + p.start.slice(0, 10); cnt.set(k, (cnt.get(k) || 0) + 1); }
+  const before = guide.programs.length;
+  guide.programs = guide.programs.filter((p) => !(set.has(String(p.ch)) && fullDays.has(p.start.slice(0, 10)) && cnt.get(p.ch + "|" + p.start.slice(0, 10)) < MIN_DAY));
+  return before - guide.programs.length;
 }
 
 // [{time:"19:05", name, desc}]
@@ -71,7 +82,9 @@ export function enrich(guide, sched, agr = new Map()) { // sched: Map "<channel>
       if (bp && (!pick.has(bp) || pick.get(bp).d > bd)) pick.set(bp, { it, d: bd });
     }
     const ag = agreement([...pick].map(([p, { it }]) => ({ title: p.title, text: [it.name, it.desc].filter(Boolean).join(" · ") })));
-    { const ch = g.split("|")[0]; if (!agr.has(ch)) agr.set(ch, []); agr.get(ch).push(ag); } // הסכמה לכל ערוץ – משלימים ימים רק לערוץ שהלוח שלו מסכים עם האתר
+    // הסכמה לכל ערוץ – משלימים ימים רק לערוץ שהלוח שלו מסכים עם האתר. רק יום מלא בוואלה (6+) מצביע:
+    // יום חלקי (12.2026: 4 שידורים מוזזים בשעה בספורט 3/4) קיבל 0% והפיל את כל הערוץ מתחת לסף, וההשלמה נחסמה
+    if (progs.length >= MIN_DAY) { const ch = g.split("|")[0]; if (!agr.has(ch)) agr.set(ch, []); agr.get(ch).push(ag); }
     if (ag < 0.4) { console.log("ספורט 1: דילגתי על", g, Math.round(ag * 100) + "%"); continue; }
     for (const [p, { it: best }] of pick) {
       const text = [best.name, best.desc].filter(Boolean).join(" · ");
@@ -120,6 +133,9 @@ async function main() {
       const dd = it.desc && key(it.desc).startsWith(key(it.name)) ? "" : it.desc || "";
       items.push({ start: day + "T" + it.time, title: it.name, desc: dd, lv: it.live ? 1 : 0 });
     }
+    const fullDays = new Set(items.map((x) => x.start.slice(0, 10)));
+    const dropped = dropPartialDays(guide, ids, fullDays);
+    if (dropped) console.log(`ספורט ${no}: ${dropped} שידורים מימים חלקיים בוואלה הוחלפו בלוח של האתר`);
     const added = addMissing(guide, no, items);
     if (added) { console.log(`ספורט ${no}: לא נמצא בוואלה – נבנה מהאתר (${added} שידורים, ${new Set(items.map((x) => x.start.slice(0, 10))).size} ימים)`); filled += added; continue; }
     filled += fillGaps(guide, ids, items);

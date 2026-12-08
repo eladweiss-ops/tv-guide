@@ -24,3 +24,14 @@ test("מעט מדי שידורים באתר, או ערוץ בלי השלמה: ל
   assert.equal(addMissing(g, "3", items), 0);
   assert.equal(g.channels.length, 0);
 });
+
+test("יום חלקי בוואלה (פחות מ-6) ביום מלא באתר: נמחק כדי שהאתר יחליף אותו; יום מלא ויום בלי אתר נשארים", async () => {
+  const { dropPartialDays } = await import("../enrich_sport1.mjs");
+  const P = (ch, d, n) => Array.from({ length: n }, (_, i) => ({ ch, start: `${d}T${String(i).padStart(2, "0")}:20`, title: "x" }));
+  const g = { channels: [], programs: [...P("3762", "2026-12-09", 4), ...P("3762", "2026-12-08", 21), ...P("3762", "2026-12-14", 3), ...P("999", "2026-12-09", 2)] };
+  assert.equal(dropPartialDays(g, ["3762"], new Set(["2026-12-08", "2026-12-09"])), 4);
+  assert.equal(g.programs.filter((p) => p.ch === "3762" && p.start.startsWith("2026-12-09")).length, 0);
+  assert.equal(g.programs.filter((p) => p.start.startsWith("2026-12-08")).length, 21);
+  assert.equal(g.programs.filter((p) => p.start.startsWith("2026-12-14")).length, 3); // האתר לא מלא ביום הזה
+  assert.equal(g.programs.filter((p) => p.ch === "999").length, 2);                   // ערוץ אחר
+});

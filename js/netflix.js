@@ -29,6 +29,8 @@
   var ORDER_DS = ["popular", "week", "series", "movies", "kids", "marvel", "starwars", "pixar", "top"];
   var TITLES = { popular: "הכי נצפים", recent: "יצא לאחרונה", top: "הכי מדורגים" }; // ברירת מחדל כשאין rowMeta (נתונים ישנים)
   var FAV_TITLE = "⭐ השמורים שלי", FAV_MAX = 200, FAV_ROW = 16, LAZY_FIRST = 3;
+  // תמונות: הראשונות בכל שורה נטענות מיד (מה שרואים בלי לגלול ועוד קצת), השאר ב-lazy עד שגוללים בשורה (ראו warmRow)
+  var EAGER_N = 6, TOP_AT = 150;
   var RE_NAME = /^[a-z][a-z0-9]{0,15}$/;
   function cleanTitle(s) { return typeof s === "string" ? s.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 40) : ""; }
 
@@ -168,32 +170,35 @@
   }
 
   // ---- כרטיסים ----
-  function poster(x, k) {
+  // eager: הפוסטר בין הראשונים בשורה – נטען מיד ולא מחכה לגלילה
+  function poster(x, k, eager) {
     var u = imgUrl(x.poster);
-    return '<span class="nfp' + (u ? "" : " er") + '">' + (u ? '<img loading="lazy" decoding="async" draggable="false" alt="פוסטר: ' + esc(x.title) + '" src="' + esc(u) + '">' : "") +
+    return '<span class="nfp' + (u ? "" : " er") + '">' + (u ? '<img loading="' + (eager ? "eager" : "lazy") + '" decoding="async" draggable="false" alt="פוסטר: ' + esc(x.title) + '" src="' + esc(u) + '">' : "") +
       '<span class="nfph" aria-hidden="true">🎬</span>' + imdbChip(x, "onp") + (k && isFav(k) ? '<span class="nfsv" title="שמור">★</span>' : "") + "</span>";
   }
-  function card(k, x) {
-    return '<button type="button" class="nfc" data-nfopen="' + esc(k) + '">' + poster(x, k) + '<span class="nft"><bdi>' + esc(x.title) + "</bdi></span></button>";
+  function card(k, x, i) {
+    return '<button type="button" class="nfc" data-nfopen="' + esc(k) + '">' + poster(x, k, i < EAGER_N) + '<span class="nft"><bdi>' + esc(x.title) + "</bdi></span></button>";
   }
   // כרטיס של שמור (תמונת מצב): בלחיצה ארוכה מסירים
-  function favCard(f) {
+  function favCard(f, i) {
     var x = { title: f.title, poster: f.poster };
-    return '<button type="button" class="nfc" data-nfopen="' + esc(f.k) + '" data-nffc="' + esc(f.k) + '"' + (f.svc === "disney" ? ' data-nfpref="disney"' : "") + ">" + poster(x) + '<span class="nft"><bdi>' + esc(f.title) + "</bdi></span></button>";
+    return '<button type="button" class="nfc" data-nfopen="' + esc(f.k) + '" data-nffc="' + esc(f.k) + '"' + (f.svc === "disney" ? ' data-nfpref="disney"' : "") + ">" + poster(x, null, i < EAGER_N) + '<span class="nft"><bdi>' + esc(f.title) + "</bdi></span></button>";
   }
   function moreChip(name) { return '<button type="button" class="nfmore" data-nfmore="' + esc(name) + '" aria-label="עוד"><i aria-hidden="true">›</i><span>עוד</span></button>'; }
   function skelRow() { var s = ""; for (var i = 0; i < 4; i++) s += '<span class="nfc nfsk" aria-hidden="true"><span class="nfp"></span><span class="nft"></span></span>'; return s; }
-  function rowCards(name, NF) { return NF.rows[name].map(function (k) { return card(k, NF.items[k]); }).join("") + moreChip(name); }
+  function rowCards(name, NF) { return NF.rows[name].map(function (k, i) { return card(k, NF.items[k], i); }).join("") + moreChip(name); }
+  // ⇥ להתחלה: מופיע בכותרת השורה רק אחרי שגללו בה (nfsc על ה-section, ראו onRowScroll)
+  function topBtn() { return '<button type="button" class="nftop" data-nftop aria-label="חזרה לתחילת השורה"><span><i aria-hidden="true">→</i>להתחלה</span></button>'; }
   function favRowHtml() {
     if (!FAVS.length) return "";
-    return '<section class="nfsec" data-nfrow="fav"><h2 class="sech">' + FAV_TITLE + '<span class="nfsub">לחיצה ארוכה להסרה</span></h2><div class="nfrow">' +
+    return '<section class="nfsec" data-nfrow="fav"><h2 class="sech">' + FAV_TITLE + '<span class="nfsub">לחיצה ארוכה להסרה</span></h2>' + topBtn() + '<div class="nfrow">' +
       FAVS.slice(0, FAV_ROW).map(favCard).join("") + (FAVS.length > FAV_ROW ? moreChip("fav") : "") + "</div></section>";
   }
   function heroHtml(k, x) {
     var u = imgUrl(x.backdrop) || imgUrl(x.poster);
     var meta = [x.year ? String(x.year) : "", (x.genres || []).slice(0, 2).join(", ") || kindTxt(x)];
     return '<button type="button" class="nfhero" data-nfopen="' + esc(k) + '">' +
-      (u ? '<img class="nfhi" decoding="async" alt="" src="' + esc(u) + '">' : "") +
+      (u ? '<img class="nfhi" decoding="async" fetchpriority="high" alt="" src="' + esc(u) + '">' : "") +
       '<span class="nfhg"><span class="nfchips"><span class="nfchip">' + kindTxt(x) + "</span>" + imdbChip(x) + "</span>" +
       '<span class="nfht"><bdi>' + esc(x.title) + '</bdi></span><span class="nfhm">' + bdis(meta) + "</span>" +
       (x.overview ? '<span class="nfho">' + esc(x.overview) + "</span>" : "") + "</span></button>";
@@ -230,8 +235,8 @@
       // שורות מתחת לקפל נבנות רק כשמתקרבים אליהן (afterRender), כדי שהלשונית תישאר מהירה באייפון
       NF.names.forEach(function (name) {
         var title = esc(NF.titles[name]);
-        if (n++ < LAZY_FIRST) h += '<section class="nfsec" data-nfrow="' + name + '"><h2 class="sech">' + title + '</h2><div class="nfrow">' + rowCards(name, NF) + "</div></section>";
-        else h += '<section class="nfsec" data-nfrow="' + name + '" data-nflz="' + name + '"><h2 class="sech">' + title + '</h2><div class="nfrow">' + skelRow() + "</div></section>";
+        if (n++ < LAZY_FIRST) h += '<section class="nfsec" data-nfrow="' + name + '"><h2 class="sech">' + title + "</h2>" + topBtn() + '<div class="nfrow">' + rowCards(name, NF) + "</div></section>";
+        else h += '<section class="nfsec" data-nfrow="' + name + '" data-nflz="' + name + '"><h2 class="sech">' + title + "</h2>" + topBtn() + '<div class="nfrow">' + skelRow() + "</div></section>";
       });
     }
     return h + tmdbCredit();
@@ -376,13 +381,38 @@
     secs.forEach(function (s) { io.observe(s); });
   }
 
+  // ---- גלילה בשורה: טעינה מוקדמת של כל הפוסטרים בשורה + כפתור "להתחלה" ----
+  // loading=lazy בתוך שורה אופקית מתחיל להוריד תמונה רק כשהיא כמעט על המסך, ולכן בהחלקה רואים שלדים. בגלילה הראשונה בשורה מורידים את כולה.
+  function warmRow(r) {
+    if (r.getAttribute("data-nfw")) return; r.setAttribute("data-nfw", "1");
+    Array.prototype.forEach.call(r.querySelectorAll('img[loading="lazy"]'), function (im) { im.setAttribute("loading", "eager"); });
+  }
+  function onRowScroll(e) {
+    var r = e.target; if (!r || !r.classList || !r.classList.contains("nfrow") || r._nfq) return;
+    r._nfq = 1;
+    (window.requestAnimationFrame || setTimeout)(function () {
+      r._nfq = 0; warmRow(r);
+      var sec = r.parentNode; if (!sec || !sec.classList || !sec.classList.contains("nfsec")) return;
+      // ב-RTL ההתחלה היא 0 והגלילה שלילית (ספארי/כרום); Math.abs מכסה גם דפדפנים ישנים עם ערכים חיוביים
+      var on = Math.abs(r.scrollLeft) > TOP_AT;
+      if (on !== sec.classList.contains("nfsc")) { if (on) sec.classList.add("nfsc"); else sec.classList.remove("nfsc"); }
+    });
+  }
+  document.addEventListener("scroll", onRowScroll, true);
+  function rowToStart(sec) {
+    var r = sec && sec.querySelector(".nfrow"); if (!r) return;
+    var sm = !(TVG.reducedMotion && TVG.reducedMotion());
+    if (r.scrollTo) { try { r.scrollTo({ left: 0, behavior: sm ? "smooth" : "auto" }); return; } catch (e) {} }
+    r.scrollLeft = 0;
+  }
+
   // ---- רשימה מלאה ('עוד ›'): חלון תחתון עם כל פריטי השורה ----
   var listName = null;
   function listData(name) {
     var NF = curData();
-    if (name === "fav") return FAVS.length ? { title: FAV_TITLE, types: FAVS.map(function (f) { return f.type; }), cards: FAVS.map(favCard) } : null;
+    if (name === "fav") return FAVS.length ? { title: FAV_TITLE, types: FAVS.map(function (f) { return f.type; }), cards: FAVS.map(function (f, i) { return favCard(f, i); }) } : null;
     if (!NF || !NF.rows[name]) return null;
-    return { title: NF.titles[name], types: NF.rows[name].map(function (k) { return NF.items[k].type; }), cards: NF.rows[name].map(function (k) { return card(k, NF.items[k]); }) };
+    return { title: NF.titles[name], types: NF.rows[name].map(function (k) { return NF.items[k].type; }), cards: NF.rows[name].map(function (k) { return card(k, NF.items[k], EAGER_N); }) };
   }
   function listHtml(d) {
     var tv = d.types.filter(function (t) { return t === "tv"; }).length, n = d.types.length;
@@ -461,6 +491,7 @@
       return;
     }
     if (t.closest("[data-nfdsretry]")) { TVG.dsState = "idle"; TVG.render(); return; }
+    var tp = t.closest("[data-nftop]"); if (tp) { rowToStart(tp.closest(".nfsec")); return; }
     var fv = t.closest("[data-nffav]"); if (fv) { toggleFav(fv.getAttribute("data-nffav")); return; }
     var rc = t.closest("[data-nfrec]"); if (rc) { var rk = rc.getAttribute("data-nfrec"), rx = getItem(rk) || (stubT && stubT.k === rk ? stubItem(rk, stubT.t, prefSvc === "disney") : null); if (rx && TVG.openShareNf) TVG.openShareNf(rx, rk); return; } // 💌 המלצה (גם מדף שנפתח מקישור המלצה על תוכן מחוץ לרשימות: השלד מהשם)
     var mo = t.closest("[data-nfmore]"); if (mo) { openNfList(mo.getAttribute("data-nfmore")); return; }

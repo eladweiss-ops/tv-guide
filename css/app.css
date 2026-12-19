@@ -451,6 +451,16 @@
   /* ===== נטפליקס 2.0: לשונית ודף תוכן ===== */
   .nfsec { display: flex; flex-direction: column; gap: 8px; }
   .nfsec .sech { margin: 0; }
+  /* → להתחלה: כפתור בכותרת השורה (בצד השמאלי), מופיע רק אחרי גלילה בשורה (.nfsc מ-netflix.js). אזור הקשה 44px, הגלולה עצמה קטנה */
+  .nfsec { position: relative; }
+  .nftop { position: absolute; top: -10px; inset-inline-end: -8px; min-width: 44px; height: 44px; padding: 0 8px; border: 0; background: none; color: var(--ink); font: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; opacity: 0; visibility: hidden; transition: opacity .18s, visibility .18s; }
+  .nftop span { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border-radius: 15px; background: var(--soft); font-size: .78rem; font-weight: 700; white-space: nowrap; }
+  .nftop i { font-style: normal; font-size: .95rem; line-height: 1; }
+  .nftop:active span { opacity: .7; }
+  .nfsec.nfsc .nftop { opacity: 1; visibility: visible; }
+  .nfsub { transition: opacity .18s; }
+  .nfsec.nfsc .nfsub { opacity: 0; } /* בשורת השמורים: הרמז מפנה מקום לכפתור */
+  .nfsec.nfsc .sech { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-inline-end: 104px; } /* כותרת ארוכה (הטופ 10 ב-360) לא נוגעת בכפתור: נקצרת ב-… עד שחוזרים להתחלה */
   .nfrow { display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; margin-inline: -16px; padding: 2px 16px 6px; scroll-padding-inline: 16px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
   .nfrow::-webkit-scrollbar { display: none; }
   .nfrow { contain: content; transform: translateZ(0); } /* ביצועים: גלילה אופקית בשכבה נפרדת, בלי לצבוע מחדש את שאר הדף */

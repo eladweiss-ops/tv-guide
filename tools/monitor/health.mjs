@@ -23,6 +23,7 @@ export const T = {
   HOME_PUSH_MAX_AGE_H: 72,    // 🏠 הקומיט האחרון "Israeli sources (home computer)". home-status.json לא מספיק: "ok" לא נדחף שוב, ואם הדחיפה נכשלת (30.11) נשאר "ok" ישן
   HOT_SAMPLE: 8,              // כמה ערוצי HOT לדגום
   HOT_SAMPLE_MIN_OK: 0.5,     // חלק מהדגימה שחייב להיות עם תוכניות היום
+  RETRY_ALERT_HOUR: 15,       // ערוץ שהתחיל להיות חסר הלילה: retry.yml מנסה אותו שוב מהבוקר, והתראה רק אם ב-15:00 (שעון ישראל) הוא עדיין חסר
   CANARY_MAX_AGE_H: 26,       // 🐤 הבדיקה היומית (QStash → /api/fire) רצה כל 24 ש' מה-cron של 06:00 UTC
   CANARY_LOST_H: 2,           // תוזמנה ולא הגיעה תוך שעתיים = השרשרת שבה תזכורות עוברות שבורה
 };
@@ -98,10 +99,17 @@ export function evaluateGuide(guide, now = new Date()) {
   // kept (keep_days.mjs): ימים שהמקור לא נתן ומוצגים מהלוח הקודם. {ערוץ: {יום: כמה תוכניות}}
   const keptOf = (guide && guide.kept) || {};
   const isKept = (id, d) => { const n = (keptOf[id] || {})[d] || 0; return n > 0 && n >= ((byCh.get(id) || {})[d] || 0) / 2; };
+  // short (retry.mjs): ערוצים שהתחילו להיות חסרים בבנייה של היום ומחכים לניסיון חוזר. עד 15:00 הם מידע ולא תקלה.
+  // ערוץ שחסר כבר מאתמול לא ממתין: ההתראה עליו נשלחה, ואסור שתיסגר ותיפתח מחדש כל בוקר
+  const holding = built === today && +israelNow(now).slice(11, 13) < T.RETRY_ALERT_HOUR;
+  const shortOf = (guide && guide.short) || {}, wait = new Set(holding ? Object.keys(shortOf).filter((id) => shortOf[id].since === today) : []);
+  const waiting = new Set();
   const covered = new Set(); // ערוצים שכבר דווחו בהתראה של ערוץ מרכזי
   for (const k of KEY_CHANNELS) {
     const ids = chans.filter((c) => k.test(cleanName(c.name))).map((c) => c.id);
-    if (!ids.length) { problems.push(k.label + ": הערוץ לא נמצא בלוח"); info.channelsReport[k.label] = { found: false }; continue; }
+    const w = [...wait].some((id) => ids.includes(id) || k.test(cleanName(shortOf[id].name)));
+    const report = (t) => { if (w) waiting.add(k.label); else problems.push(t); };
+    if (!ids.length) { report(k.label + ": הערוץ לא נמצא בלוח"); info.channelsReport[k.label] = { found: false }; continue; }
     // כמה מזהים יכולים להתאים (SD/HD): יום נחשב "עם נתונים" אם לפחות אחד מהם עם תוכניות
     const dayCount = (d) => Math.max(...ids.map((id) => (byCh.get(id) || {})[d] || 0));
     const missing = [], old = [], counts = {}, last = addDays(base, k.minDays - 1);
@@ -112,19 +120,23 @@ export function evaluateGuide(guide, now = new Date()) {
       else if (ids.every((id) => !((byCh.get(id) || {})[d]) || isKept(id, d))) old.push(d);
     }
     info.channelsReport[k.label] = { found: true, today: counts[today] || 0, days: counts, missing, ...(old.length ? { kept: old } : {}) };
-    if (missing.length) problems.push(k.label + ": אין תוכניות ב-" + missing.length + " מתוך " + k.minDays + " הימים הקרובים (" + missing.map(dm).join(", ") + ")" + (missing[0] === today ? ", כולל היום" : ""));
+    if (missing.length) report(k.label + ": אין תוכניות ב-" + missing.length + " מתוך " + k.minDays + " הימים הקרובים (" + missing.map(dm).join(", ") + ")" + (missing[0] === today ? ", כולל היום" : ""));
     // המקור נפל והלוח הקודם מחליף אותו: המשתמש רואה לוח, אבל הוא עלול להיות לא מעודכן
-    if (old.length) { problems.push(k.label + ": המקור לא נתן לוח, מוצג הלוח הקודם (" + old.map(dm).join(", ") + ")"); ids.forEach((id) => covered.add(id)); }
+    if (old.length) { report(k.label + ": המקור לא נתן לוח, מוצג הלוח הקודם (" + old.map(dm).join(", ") + ")"); ids.forEach((id) => covered.add(id)); }
   }
   // keep_days.mjs: ערוצים שנכשלו בוואלה, אתר הערוץ לא מילא אותם, והיום/מחר שלהם מהלוח הקודם.
   // שורה לכל ערוץ, כדי שערוץ אחד שנוסף או חזר לא ייראה כתקלה חדשה בכל האחרים. מעל 8 – תקלה כללית אחת
   if (Array.isArray(guide && guide.carried) && guide.carried.length) {
     const nm = (id) => (chans.find((c) => c.id === id) || {}).name || id;
     info.carried = guide.carried.map(nm);
-    const rest = guide.carried.filter((id) => !covered.has(id));
+    const rest = guide.carried.filter((id) => !covered.has(id) && !wait.has(id));
+    for (const id of guide.carried) if (!covered.has(id) && wait.has(id)) waiting.add(nm(id));
     if (rest.length > 8) problems.push("וואלה נכשל ב-" + rest.length + " ערוצים, מוצגים מהלוח הקודם");
     else for (const id of rest) problems.push("וואלה נכשל בערוץ " + nm(id) + ", מוצג מהלוח הקודם");
   }
+  if (waiting.size) info.waiting = [...waiting];
+  const retried = ((guide && guide.retried) || {}).ids || [];
+  if (retried.length) info.retried = retried.map((id) => (chans.find((c) => c.id === id) || {}).name || id);
   const keptIds = Object.keys(keptOf);
   if (keptIds.length) info.kept = keptIds.map((id) => (chans.find((c) => c.id === id) || {}).name || id);
   const hot = chans.filter((c) => /^HOT\s/i.test(c.name)).slice(0, T.HOT_SAMPLE);

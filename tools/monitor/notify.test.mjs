@@ -186,3 +186,9 @@ test("ביקורת פריסה: בעיות = 🔴 בסיכום היומי, עם �
   assert.equal(problemKey(p[0]), problemKey(p[0].replace("3 בעיות", "5 בעיות"))); // שינוי במספר לא נחשב תקלה חדשה
   const c = run(d.state, [], "check", at("2026-10-30T08:05:00Z")); assert.equal(c.send, false); assert.equal(c.state.status, "bad"); // נשארת פתוחה עד הבוקר הבא
 });
+
+test("סיכום יומי: ערוצים שממתינים לניסיון חוזר ושהושלמו היום", () => {
+  const health = { ...HEALTH, info: { ...HEALTH.info, guide: { ...HEALTH.info.guide, waiting: ["ספורט 2"], retried: ["ספורט 6 HD"] } } };
+  const t = decide({ prev: {}, problems: [], mode: "daily", health, ux: UXOK, now: NOW }).text;
+  assert.match(t, /המערכת תקינה/); assert.match(t, /חסרים, בניסיון חוזר עד 15:00: ספורט 2/); assert.match(t, /הושלמו היום בניסיון חוזר: ספורט 6 HD/);
+});

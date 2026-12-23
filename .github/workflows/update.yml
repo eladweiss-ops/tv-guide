@@ -90,6 +90,10 @@ jobs:
       - name: Fill missing summaries from summary memory (same channel, same title, same summary on 2+ days)
         continue-on-error: true
         run: node desc_memory.mjs
+      # מי חזר חסר הלילה (short ב-guide.json): retry.yml ינסה אותם שוב במהלך היום, והניטור מחכה עם ההתראה
+      - name: Mark channels that came back short (retried during the day by retry.yml)
+        continue-on-error: true
+        run: node retry.mjs --mark
       - name: Fetch Netflix list from TMDB (+ ratings from OMDb, top 10 from Netflix, Hebrew titles from Wikidata)
         continue-on-error: true
         timeout-minutes: 12

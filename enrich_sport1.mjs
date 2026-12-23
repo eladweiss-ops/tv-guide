@@ -126,11 +126,14 @@ export function enrich(guide, sched, agr = new Map()) { // sched: Map "<channel>
 
 async function main() {
   const guide = JSON.parse(await readFile("guide.json", "utf8"));
+  // --only 2,4 : רק הערוצים האלה (retry.mjs – ניסיון חוזר לערוץ שחסר, בלי למשוך את כל האתר)
+  const oi = process.argv.indexOf("--only"), only = oi > 0 ? new Set(String(process.argv[oi + 1]).split(",")) : null;
+  const site = Object.entries(SITE).filter(([no]) => !only || only.has(no));
   // כל הימים שבלוח + עד 9 ימים קדימה (האתר מפרסם לוח מלא רק ~4 ימים, ואחריהם רק שידורים ישירים גדולים)
   const days = [...new Set([...guide.programs.map((p) => p.start.slice(0, 10)), ...nextDays(9)])].sort().filter((d) => d >= nextDays(1)[0]).slice(0, 10);
   const sched = new Map();
   let ok = 0, fail = 0;
-  for (const [no, id] of Object.entries(SITE)) {
+  for (const [no, id] of site) {
     for (const day of days) {
       try {
         const res = await fetch(`${BASE}?day_selected=${day}&channel_id=${id}`, { headers: HEADERS });
@@ -145,7 +148,7 @@ async function main() {
   // ימים שחסרים בוואלה לערוץ מסוים – משלימים מהלוח של האתר, רק ביום שהאתר מפרסם לו לוח מלא (10+ משבצות; אחרת זה רק שידורים ישירים בודדים)
   // ורק לערוץ שהלוח שלו בוואלה מסכים עם האתר (ממוצע הסכמה 60%+), כדי לא להשלים ערוץ אחר עם שם דומה
   let filled = 0;
-  for (const no of Object.keys(SITE)) {
+  for (const [no] of site) {
     const ids = fillable(guide, no, agr);
     const items = [];
     for (const day of days) if (looksComplete(sched.get(no + "|" + day) || [], 10, 540)) for (const it of sched.get(no + "|" + day)) {

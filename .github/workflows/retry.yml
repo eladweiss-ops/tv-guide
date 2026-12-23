@@ -1,0 +1,110 @@
+name: Retry short channels
+
+# ניסיון חוזר במהלך היום לערוצים שחזרו חסרים בעדכון הלילי (guide.json: short). ההחלטה והמגבלות: retry.mjs (R).
+# עד 4 ניסיונות ביום, שעתיים וחצי לפחות ביניהם, 06:30–21:00 שעון ישראל. ביום תקין ה-gate נגמר בכמה שניות ולא פונה לאף מקור.
+# למה כל שעה: GitHub מאחר ומדלג על schedule (נמדד 16–23.12.2026: הניטור רץ 5–7 פעמים ביום במקום 14). מה שקובע את הקצב הוא ה-gate, לא ה-cron.
+# push של המחשב בבית (hot-cache.json, כל בוקר) הוא הפעלה שלא תלויה ב-schedule. push של הבוט עצמו לא מפעיל workflow.
+on:
+  schedule:
+    - cron: "23 4-18 * * *"
+  push:
+    branches: [main]
+    paths: ["hot-cache.json"]
+  workflow_dispatch:        # ידני: בלי מגבלת השעות והרווחים
+
+permissions:
+  contents: write
+
+jobs:
+  gate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.g.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # הניסיונות של היום ב-actions/cache ולא ב-commit: ניסיון שלא עזר לא דוחף כלום לאתר
+      - uses: actions/cache/restore@v4
+        with:
+          path: retry-state.json
+          key: retry-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: retry-state-
+      - id: g
+        run: node retry.mjs --due ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+
+  retry:
+    needs: gate
+    if: needs.gate.outputs.run == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:              # אותה קבוצה כמו העדכון הלילי: אף פעם לא במקביל. רק ריצה אמיתית נכנסת לתור, לא ה-gate
+      group: update-guide
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v4
+        with:
+          path: retry-state.json
+          key: retry-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: retry-state-
+      - name: Check again (the guide may have changed while waiting)
+        id: g
+        run: node retry.mjs --due ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+      - name: Fetch only the short channels
+        if: steps.g.outputs.run == '1'
+        env:
+          HOT_RELAY_URL: ${{ secrets.HOT_RELAY_URL }}
+          HOT_RELAY_KEY: ${{ secrets.HOT_RELAY_KEY }}
+        run: node retry.mjs --fetch
+      - name: Save today's attempts
+        if: always() && steps.g.outputs.run == '1'
+        uses: actions/cache/save@v4
+        with:
+          path: retry-state.json
+          key: retry-state-${{ github.run_id }}-${{ github.run_attempt }}
+      # המיזוג תמיד על ה-main הכי חדש. אם המחשב בבית דחף באמצע: ממזגים מחדש על הלוח שלו ולא דורסים אותו
+      - name: Merge and push only if something improved
+        id: push
+        if: steps.g.outputs.run == '1'
+        shell: bash               # pipefail: מיזוג שקרס הוא כישלון, לא "אין שיפור"
+        run: |
+          git config user.name "guide-bot"
+          git config user.email "guide-bot@users.noreply.github.com"
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            node retry.mjs --apply | tee apply.txt
+            if ! grep -q '^changed=1' apply.txt; then exit 0; fi
+            git add guide.json extra-cache.json
+            git commit -q -m "Retry short channels"
+            if git push origin HEAD:main; then echo "pushed=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "::warning::could not push after 4 tries, the next retry will try again"
+      # ⚽ כמו בסוף update.yml: משחק שחזר ללוח מקבל תזכורת קבוצה עוד היום
+      - name: Server-side team reminders (team-sync)
+        if: steps.push.outputs.pushed == '1'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET not set, skipping"; exit 0; fi
+          U=$(node -e 'process.stdout.write(String(require("./guide.json").updated||""))')
+          for i in 1 2 3 4 5 6 7 8; do
+            sleep 45
+            R=$(curl -s -m 70 -X POST -H "Authorization: Bearer $CRON_SECRET" "https://tv-guide-cal.vercel.app/api/team-sync?u=$U" || true)
+            echo "try $i: $R"
+            case "$R" in *'"stale":true'*|*'"more":true'*|'') continue;; *) break;; esac
+          done
+          exit 0

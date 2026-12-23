@@ -10,14 +10,14 @@
 
 import { writeFile, readFile } from "node:fs/promises";
 
-const BASE = "https://tv-guide.walla.co.il";
+export const BASE = "https://tv-guide.walla.co.il";
 const HEADERS = { "user-agent": "Mozilla/5.0 (personal TV guide)", "accept-language": "he" };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // וואלה מחזיר לפעמים 503 או מנתק. בלי ניסיון חוזר ערוץ שלם נעלם מהלוח ל-24 שעות (ספורט 2/3/4/6 נעלמו כך ב-13.11, 18-19.11, 25-26.11
 // ובגלל זה הוחמץ משחק של מכבי חיפה ב-28.11). 3 ניסיונות עם המתנה הולכת וגדלה, רק על שגיאות זמניות (רשת, 429, 5xx)
-async function get(url, tries = 3) {
+export async function get(url, tries = 3) {
   for (let i = 1; ; i++) {
     try {
       const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(20000) });
@@ -85,6 +85,22 @@ export function toStart(item, today) {
   return dt.toISOString().slice(0, 10) + "T" + item.time;
 }
 
+// עמוד ערוץ → {name, count, programs} או {fail:"empty"|"old"}. משמש גם את retry.mjs (ניסיון חוזר במהלך היום), כדי ששניהם יסננו אותו דבר
+export function readChannel(id, html, today = new Date()) {
+  const { name, items } = parseChannel(html);
+  if (items.length < 5) return { fail: "empty", name, count: items.length };
+  const starts = items.map((it) => toStart(it, today)), bad = starts.filter((x) => !x).length;
+  if (bad > items.length / 2) return { fail: "old", name, count: items.length, bad }; // רוב העמוד ישן/לא תואם: עדיף "אין לוח" מלוח מזויף
+  const seen = new Set(), programs = [];
+  for (const [i, it] of items.entries()) {
+    const start = starts[i], key = start + it.title;
+    if (!start || seen.has(key)) continue;
+    seen.add(key);
+    programs.push({ ch: id, start, title: it.title });
+  }
+  return { name, count: items.length, programs };
+}
+
 // אוסף מספרי ערוצים מהעמוד הראשי ומהתצוגות לפי ספק, ושומר מאיזה ספק כל ערוץ מגיע.
 async function discoverChannels() {
   const views = [["/", null], ["/?provider=yes", "yes"], ["/?provider=hot", "hot"]];
@@ -121,7 +137,8 @@ export async function savePrev(ids, channels, prevPath = "guide.json", outPath =
     failed.push(c.id);
     console.error(`channel ${c.id} ${c.name}: נכשל היום – יושלם מאתר הערוץ או מהלוח הקודם`);
   }
-  await writeFile(outPath, JSON.stringify({ tried: ids, failed, channels: prev.channels.filter((c) => tried.has(c.id)), programs: prev.programs.filter((p) => tried.has(p.ch)) }));
+  // short/kept/updated: בשביל retry.mjs --mark, שיודע כך ממתי הערוץ חסר
+  await writeFile(outPath, JSON.stringify({ tried: ids, failed, short: prev.short || {}, kept: prev.kept || {}, updated: prev.updated || "", channels: prev.channels.filter((c) => tried.has(c.id)), programs: prev.programs.filter((p) => tried.has(p.ch)) }));
   return failed;
 }
 
@@ -154,33 +171,24 @@ async function main() {
   for (const id of ids) {
     try {
       const html = await get(`${BASE}/channel/${id}`);
-      const { name, items } = parseChannel(html);
-      if (items.length < 5) {
+      const r = readChannel(id, html, today);
+      if (r.fail === "empty") {
         if (!quiet.has(id)) {
-          console.error(`parse failed: channel ${id} (${items.length} items). Saved debug-${id}.html`);
+          console.error(`parse failed: channel ${id} (${r.count} items). Saved debug-${id}.html`);
           await writeFile(`debug-${id}.html`, html);
         }
         await sleep(300);
         continue;
       }
-      const starts = items.map((it) => toStart(it, today)), bad = starts.filter((x) => !x).length;
-      if (bad > items.length / 2) { // רוב העמוד ישן/לא תואם: מדלגים על הערוץ כולו (עדיף "אין לוח" מלוח מזויף)
-        console.error(`channel ${id} ${name}: ${bad}/${items.length} תאריכים לא תואמים לשם היום (לוח ישן) – מדלגים`);
+      if (r.fail === "old") {
+        console.error(`channel ${id} ${r.name}: ${r.bad}/${r.count} תאריכים לא תואמים לשם היום (לוח ישן) – מדלגים`);
         await sleep(300);
         continue;
       }
       const pv = prov.get(id);
-      channels.push({ id, name: name || `ערוץ ${id}`, prov: pv ? (pv.yes && pv.hot ? "both" : pv.yes ? "yes" : pv.hot ? "hot" : "") : "" });
-      const seen = new Set();
-      for (const [i, it] of items.entries()) {
-        const start = starts[i];
-        if (!start) continue;
-        const key = start + it.title;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        programs.push({ ch: id, start, title: it.title });
-      }
-      console.log(`${id} ${name}: ${items.length} programs`);
+      channels.push({ id, name: r.name || `ערוץ ${id}`, prov: pv ? (pv.yes && pv.hot ? "both" : pv.yes ? "yes" : pv.hot ? "hot" : "") : "" });
+      programs.push(...r.programs);
+      console.log(`${id} ${r.name}: ${r.count} programs`);
     } catch (e) {
       if (!quiet.has(id)) console.error(`channel ${id}: ${e.message}`);
     }

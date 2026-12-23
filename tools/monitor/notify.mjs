@@ -162,6 +162,9 @@ function detailsBlock(health, now) {
   out.push(line("📺 <b>הלוח</b>: " + (g.updated ? "עודכן " + whenIL(g.updated, now) : "לא נבדק")));
   if (g.programs) out.push(line("   " + g.programs.toLocaleString("en-US") + " תוכניות · " + (g.days || 0) + " ימים קדימה · " + (g.synopsisPct || 0) + "% עם תקציר ב-72 השעות הקרובות"));
   if (g.kept && g.kept.length) out.push(line("   השלמה מהלוח הקודם: " + escapeHtml(g.kept.slice(0, 8).join(", ")) + (g.kept.length > 8 ? " ועוד " + (g.kept.length - 8) : "")));
+  const names = (a) => escapeHtml(a.slice(0, 8).join(", ")) + (a.length > 8 ? " ועוד " + (a.length - 8) : "");
+  if (g.retried && g.retried.length) out.push(line("   ✔ הושלמו היום בניסיון חוזר: " + names(g.retried)));
+  if (g.waiting && g.waiting.length) out.push(line("   ⏳ חסרים, בניסיון חוזר עד 15:00: " + names(g.waiting)));
   const home = [];
   if (c.x14At) home.push("ערוץ 14 עודכן " + whenIL(c.x14At, now));
   if (c.hotNewest) home.push("תקצירי HOT עד " + dmShort(c.hotNewest.slice(0, 10)));

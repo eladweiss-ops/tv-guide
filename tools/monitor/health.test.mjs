@@ -93,6 +93,32 @@ test("ספורט: יום שהמקור לא נתן ומוצג מהלוח הקוד
   assert.ok(p[0].startsWith("ספורט 2: המקור לא נתן לוח, מוצג הלוח הקודם (31.10, 01.11)"));
 });
 
+test("ערוץ שהתחיל להיות חסר הלילה (short) ממתין לניסיון חוזר: מידע עד 15:00, ואז תקלה", () => {
+  const g = fakeGuide({ drop: ["s4"] }), today = day(0), s = (name, since = today) => ({ name, prov: "", since, want: 3 });
+  g.kept = { s2: { [day(1)]: 24 }, h1: { [day(0)]: 24 } }; g.carried = ["h1"];
+  g.short = { s2: s("ספורט 2"), s4: s("SPORT 4"), h1: s("HOT ערוץ 1") };
+  const noon = evaluateGuide(g, NOW); // 12:00 בישראל
+  assert.deepEqual(noon.problems, []);
+  assert.deepEqual(noon.info.waiting, ["ספורט 2", "ספורט 4", "HOT ערוץ 1"]);
+  const late = evaluateGuide(g, new Date("2026-10-30T13:00:00Z")); // 15:00
+  assert.equal(late.problems.length, 3); assert.equal(late.info.waiting, undefined);
+});
+
+test("ערוץ שחסר כבר מאתמול, או לוח שלא נבנה היום: לא ממתינים, כדי שהתראה פתוחה לא תיסגר ותיפתח כל בוקר", () => {
+  const g = fakeGuide(); g.kept = { s2: { [day(1)]: 24 } };
+  g.short = { s2: { name: "ספורט 2", since: day(-1), want: 3 } };
+  assert.equal(evaluateGuide(g, NOW).problems.length, 1);
+  g.short.s2.since = day(0); g.updated = "2026-10-29T09:00:00Z";
+  assert.ok(evaluateGuide(g, new Date("2026-10-30T01:00:00Z")).problems.some((p) => p.startsWith("ספורט 2: המקור")));
+});
+
+test("חוסר בערוץ שלא ברשימת הממתינים מתריע מיד; ערוץ שהושלם היום מופיע כמידע", () => {
+  const g = fakeGuide({ skip: { s3: [day(1)] } }); g.short = { s2: { name: "ספורט 2", since: day(0), want: 3 } }; g.retried = { at: g.updated, ids: ["s6"] };
+  const r = evaluateGuide(g, NOW);
+  assert.equal(r.problems.length, 1); assert.ok(r.problems[0].startsWith("ספורט 3"));
+  assert.deepEqual(r.info.retried, ["ספורט 6 HD"]); assert.equal(r.info.waiting, undefined);
+});
+
 test("ערוץ שהושלם מאתר הערוץ, או יום שנשמרו בו רק כמה תוכניות: לא תקלה", () => {
   const g = fakeGuide(); g.kept = { s2: { [day(1)]: 5 }, h3: { [day(1)]: 24 } };
   const r = evaluateGuide(g, NOW);

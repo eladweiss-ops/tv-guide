@@ -18,6 +18,7 @@ const path = require("path");
 const http = require("http");
 const { chromium } = require("playwright-core");
 const { audit: runAudit } = require("./audit.cjs");
+const { pickAiring } = require("./pick.cjs");
 const touch = require("./touch.cjs"); // מגע אמיתי (CDP) לצעדי fluid-*
 
 const OUT = path.resolve(process.argv[2] || "shots");
@@ -56,6 +57,8 @@ function serve() {
   });
 }
 
+// שמות של תוכנית בקשת ותוכנית בכאן 11 שבאמת משודרות השבוע (נבחרים מ-guide.json בתחילת הריצה, ר' pick.cjs) – לתג "📺 משודר בערוץ"
+const AIR = { keshet: "הזמר במסכה", kan: "הכוורת" };
 // ---- חיפוש נטפליקס ושרת ההתראות: תשובות מדומות (בלי קריאות חיות). נתיבי תמונה fx_* נענים ב-SVG מקומי ----
 function fxItem(k, title, o = {}) {
   return { k, id: +k.slice(1), type: k[0] === "t" ? "tv" : "movie", title, orig: o.orig || "", year: o.year || 2019, overview: o.ov || "תקציר לדוגמה של התוכן, כמה שורות כדי לבדוק גלישה ויישור בעברית.",
@@ -68,12 +71,12 @@ function nfSearchFixture(q) {
     base.collection = { id: 86311, name: "הנוקמים - אוסף", poster: "", keys: [
       put(fxItem("m24428", "הנוקמים", { orig: "The Avengers", year: 2012, others: ["Prime Video"] })), put(fxItem("m99861", "הנוקמים: עידן אולטרון", { orig: "Avengers: Age of Ultron", year: 2015, ds: true })),
       put(fxItem("m299536", "הנוקמים: מלחמת האינסוף", { orig: "Avengers: Infinity War", year: 2018, nf: true })), put(fxItem("m299534", "הנוקמים: סוף המשחק", { orig: "Avengers: Endgame", year: 2019, nf: true }))] };
-    base.titles = [put(fxItem("t88001", "הזמר במסכה", { year: 2018 })), put(fxItem("m88002", "הכוורת", { year: 1976 })), put(fxItem("t88003", "הנוקמים: מועדון הנוקמים האגדי והמיוחד מכולם", { orig: "Avengers Assemble Forever", year: 2013, ds: true, others: ["Prime Video"] }))];
+    base.titles = [put(fxItem("t88001", AIR.keshet, { year: 2018 })), put(fxItem("m88002", AIR.kan, { year: 1976 })), put(fxItem("t88003", "הנוקמים: מועדון הנוקמים האגדי והמיוחד מכולם", { orig: "Avengers Assemble Forever", year: 2013, ds: true, others: ["Prime Video"] }))];
     base.persons = [{ id: 3223, name: "רוברט דאוני ג׳וניור", photo: "https://image.tmdb.org/t/p/w185/fx_p3223.jpg", dept: "משחק", keys: [put(fxItem("m1726", "איש הברזל", { orig: "Iron Man", year: 2008, ds: true })), put(fxItem("m299534", "הנוקמים: סוף המשחק", { orig: "Avengers: Endgame", year: 2019, nf: true })), put(fxItem("m27205", "ההתחלה", { orig: "Inception", year: 2010, nf: true }))] }];
   } else if (q === "טום הנקס") {
     base.persons = [{ id: 31, name: "טום הנקס", photo: "https://image.tmdb.org/t/p/w185/fx_p31.jpg", dept: "משחק", keys: ["m13", "m857", "m497", "m9800"].map((k, i) => put(fxItem(k, ["פורסט גאמפ", "להציל את טוראי ריאן", "הקו הירוק", "מחוץ לזמן"][i], { year: 1994 + i, nf: i === 0 }))) }];
   } else if (q === "מארוול") {
-    base.brand = { name: "Marvel Studios", keys: ["m1726", "m10138", "m24428", "t88001", "m299534"].map((k, i) => put(fxItem(k, ["איש הברזל", "איש הברזל 2", "הנוקמים", "הזמר במסכה", "הנוקמים: סוף המשחק"][i], { year: 2008 + i, nf: i === 4, ds: i < 3 }))) };
+    base.brand = { name: "Marvel Studios", keys: ["m1726", "m10138", "m24428", "t88001", "m299534"].map((k, i) => put(fxItem(k, ["איש הברזל", "איש הברזל 2", "הנוקמים", AIR.keshet, "הנוקמים: סוף המשחק"][i], { year: 2008 + i, nf: i === 4, ds: i < 3 }))) };
   }
   return base;
 }
@@ -143,6 +146,10 @@ function dsFixtureData() {
   const FOL_TITLE = pickSeries((a, prim) => prim.some((x) => SEL.indexOf(x.ch) >= 0) && !prim.every((x) => /^x/.test(x.ch)));
   const X_TITLE = pickSeries((a, prim) => prim.every((x) => /^x/.test(x.ch)));
   console.log("follow-series:", FOL_TITLE, "| x-channel series:", X_TITLE || "(none)");
+  const airOpt = { sel: SEL, nowMs: NOW_MS, toMs: (s) => Date.parse(ilAt(s.slice(0, 10), s.slice(11, 16))) };
+  AIR.keshet = pickAiring(GUIDE, { ...airOpt, ch: "3819", prefer: AIR.keshet }) || AIR.keshet;
+  AIR.kan = pickAiring(GUIDE, { ...airOpt, ch: "3787", prefer: AIR.kan }) || AIR.kan;
+  console.log("airing titles:", AIR.keshet, "|", AIR.kan);
   if (!FOL_TITLE) throw new Error("no followable series in guide.json for FIXED_NOW=" + FIXED_NOW);
   let browser = null; // דפדפן חדש לכל מכשיר: ריצה ארוכה של כמה מכשירים ברצף עלולה להפיל את הרנדרר (Target crashed)
   let total = 0, failed = 0, auditTotal = 0; const allErrors = [];
@@ -202,7 +209,7 @@ function dsFixtureData() {
         await route.fulfill({ status: 200, contentType: "application/json; charset=utf-8", body: JSON.stringify(dsFixtureData()) });
       });
       await page.route("**/netflix.json*", async (route) => {
-        if (!nfFixture) { const rr = await route.fetch(); let jj = null; try { jj = await rr.json(); } catch (e) {} if (!jj) return route.fulfill({ response: rr }); if (dsMode !== "fail") jj.disney = true; else delete jj.disney; return route.fulfill({ response: rr, body: JSON.stringify(jj) }); }
+        if (!nfFixture) { let rr = null; for (let i = 0; i < 3 && !rr; i++) try { rr = await route.fetch(); } catch (e) { if (i < 2) await new Promise((r) => setTimeout(r, 1000)); } /* ניתוק רשת רגעי הפיל את כל הריצה (16.12) */ if (!rr) return route.abort().catch(() => {}); let jj = null; try { jj = await rr.json(); } catch (e) {} if (!jj) return route.fulfill({ response: rr }); if (dsMode !== "fail") jj.disney = true; else delete jj.disney; return route.fulfill({ response: rr, body: JSON.stringify(jj) }); }
         await route.fulfill({ status: 200, contentType: "application/json; charset=utf-8", body: JSON.stringify((function (j) { if (dsMode === "fail") delete j.disney; else j.disney = true; return j; })(nfFixtureData())) }); /* netflix.json האמיתי כבר מסומן disney:true – במצב fail מוחקים */ /* הסימון disney:true מראה את מתג דיסני+ (בלעדיו: נטפליקס בלבד) */
       });
     };
@@ -243,7 +250,10 @@ function dsFixtureData() {
       const T = (c, m) => { if (!c) throw new Error("assert: " + m); };
       await page.clock.setFixedTime(new Date(ilAt(D1, "00:05")));
       try {
-        await fresh(); await page.click('[data-tab="now"]'); await page.waitForTimeout(400); await page.click('[data-tab="grid"]'); await page.waitForTimeout(900);
+        await fresh(); await page.click('[data-tab="now"]'); await page.waitForTimeout(400);
+        await page.evaluate((d0) => { // ערוץ שבו התוכנית של 00:05 באמת התחילה אתמול (יש לילות שבערוץ הראשון מתחילה תוכנית בדיוק בחצות)
+          const n = Date.now(), c = TVG.chans().filter((c) => (TVG.by.get(c.id) || []).some((p) => p.s.getTime() <= n && n < p.e.getTime() && TVG.dstr(p.s) === d0))[0]; if (c) TVG.chId = c.id; }, D0);
+        await page.click('[data-tab="grid"]'); await page.waitForTimeout(900);
         const st = () => page.evaluate(() => { const b = document.getElementById("toNow"), nd = document.querySelector(".nextday"); return { day: TVG.day, now: !!document.querySelector("#main .row.now"), lbl: !!document.querySelector(".pastlbl"), nd: nd ? nd.textContent : "", show: b.classList.contains("show"), txt: b.textContent }; });
         let s = await st(); T(s.day === D0 && s.now && !s.lbl && new RegExp("^היום, " + reEsc(dLbl(D1))).test(s.nd), "opens on yesterday with now-row: " + JSON.stringify(s));
         await snap("02f_grid_midnight");
@@ -704,7 +714,7 @@ function dsFixtureData() {
       await page.click('[data-nfrem="tomorrow"]'); await page.waitForTimeout(500);
       const rec = await page.evaluate(() => TVG.REMS[0]);
       A(rec && /^nf\|m299534\|\d+$/.test(rec.k) && rec.title === "הנוקמים: סוף המשחק" && rec.ch === "נטפליקס" && rec.lead === 0 && /netflix\.com\/search\?q=Avengers/.test(rec.desc), "reminder record " + JSON.stringify(rec));
-      A(new Date(rec.ts).getHours() === 21 && new Date(rec.ts).getMinutes() === 0 && rec.ts > Date.now(), "tomorrow 21:00 (frozen clock)");
+      A(ilHm(rec.ts) === "21:00" && ilDay(rec.ts) === D1, "tomorrow 21:00 (frozen clock): " + new Date(rec.ts).toISOString()); /* שעון ישראל, לא אזור הזמן של המכונה */
       const pill = await page.textContent("#pill"); A(/נזכיר לך מחר ב־21:00/.test(pill) && /ביטול/.test(pill), "toast: " + pill);
       A((await page.textContent("#nfsheet")).indexOf("יש תזכורת") >= 0, "sheet shows the new reminder");
       await snap("29_nfs_rem_created");
@@ -726,11 +736,11 @@ function dsFixtureData() {
       await page.click('[data-wlkind="season"]'); await page.click('[data-wlkind="tv"]'); await page.waitForTimeout(300);
       await page.click("[data-nfclose]"); await page.waitForTimeout(300);
       await page.evaluate(() => { TVG.closeNf(); }); await page.click("#setBtn"); await page.waitForTimeout(600);
-      A((await page.textContent("#wlList")).indexOf("הזמר במסכה") >= 0, "watched item listed in settings");
+      A((await page.textContent("#wlList")).indexOf(AIR.keshet) >= 0, "watched item listed in settings");
       await page.evaluate(() => { document.querySelector("#wlList").scrollIntoView({ block: "center" }); }); await page.waitForTimeout(300); await snap("32_settings_alerts");
       await page.click("[data-wlrm]"); await page.waitForTimeout(400); A(/ההתראה הוסרה/.test(await page.textContent("#pill")), "remove toast");
       A((await page.textContent("#wlList")).indexOf("עדיין אין התראות") >= 0, "list empty after remove"); await snap("32_settings_alerts_removed");
-      await page.click("[data-pillact]"); await page.waitForTimeout(400); A((await page.textContent("#wlList")).indexOf("הזמר במסכה") >= 0, "undo restores");
+      await page.click("[data-pillact]"); await page.waitForTimeout(400); A((await page.textContent("#wlList")).indexOf(AIR.keshet) >= 0, "undo restores");
     });
     await nfsStep("nfs-open-from-push", async () => { // ?nf=<key> מהודעה: פותח את דף התוכן, מנקה את הכתובת, ומשלים פרטים מהשרת
       await fresh(); await page.evaluate(() => { localStorage.setItem("tvg.wl", JSON.stringify([{ k: "m24428", title: "הנוקמים", orig: "The Avengers", type: "movie", poster: "", on: ["nf"], at: 1, bn: false }])); });
@@ -1077,7 +1087,9 @@ function dsFixtureData() {
     });
     await step("double-reminder-chip", async () => {
       await fresh(); await seedRems([]); await fresh(); await page.click('[data-tab="grid"]'); await page.waitForTimeout(500);
-      await page.evaluate(() => document.querySelector("[data-rem]").click()); await page.waitForTimeout(500);
+      await page.evaluate(() => { // תוכנית שמתחילה בעוד 40 דק׳ לפחות: בתוכנית קרובה יותר ההתראה היא "בזמן השידור" ואין מה להכפיל
+        const all = Array.from(document.querySelectorAll("[data-rem]")), far = all.filter((b) => +b.getAttribute("data-rem").split("|")[1] > Date.now() + 40 * 60000)[0]; (far || all[0]).click(); });
+      await page.waitForTimeout(500);
       assert(await vis("[data-dbl]"), "dbl chip shown"); await page.click("[data-dbl]"); await page.waitForTimeout(250);
       assert((await page.getAttribute("[data-dbl]", "aria-pressed")) === "true", "dbl pressed"); await snap("12_rem_double");
     });
@@ -1322,10 +1334,11 @@ function dsFixtureData() {
       assert(await vis("#land"), "landing still open"); await snap("14_landing_added_toast"); await page.evaluate(() => { localStorage.removeItem("tvg.sel"); localStorage.removeItem("tvg.calmode"); localStorage.removeItem("tvg.rem"); });
     });
     await step("landing-stub", async () => { // תוכנית שלא בלוח: ערוץ + מועד מתוך הקישור
-      await fresh(); await landOpen("3787.2611201000");
-      assert(await vis("#land"), "land"); const t = await page.textContent("#land"); assert(/תוכנית ב/.test(t) && /20\.11/.test(t), "stub text: " + t.slice(0, 200));
+      const sd = addDays(D0, 20); // מעבר לסוף הלוח, תמיד בעתיד (תאריך קבוע הכשיל את הבדיקה מהרגע שעבר)
+      await fresh(); await landOpen("3787." + sd.replace(/-/g, "").slice(2) + "1000");
+      assert(await vis("#land"), "land"); const t = await page.textContent("#land"); assert(/תוכנית ב/.test(t) && t.indexOf(dLbl(sd)) >= 0, "stub text: " + t.slice(0, 200));
       assert((await vis("[data-landcal]")) && !(await vis("[data-landrem]")), "stub: calendar only"); await snap("14_landing_stub");
-      if (d.name.indexOf("iphone") === 0) { const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 4000 }), page.click("[data-landcal]")]); const body = fs.readFileSync(await dl.path(), "utf8"); assert(/DTSTART:20261120T080000Z/.test(body), "stub ics time (10:00 Israel = 08:00Z): " + body.slice(0, 300)); }
+      if (d.name.indexOf("iphone") === 0) { const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 4000 }), page.click("[data-landcal]")]); const body = fs.readFileSync(await dl.path(), "utf8"); assert(body.indexOf("DTSTART:" + new Date(ilAt(sd, "10:00")).toISOString().replace(/[-:]|\.\d+/g, "")) >= 0, "stub ics time (10:00 Israel): " + body.slice(0, 300)); }
     });
     await step("landing-tz", async () => { // מכשיר באזור זמן אחר (הקשר חדש): הזמנים לפי שעון ישראל, עם הערה
       await fresh(); const pk = await pickLink("up"); await landOpen(pk.v);

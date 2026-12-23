@@ -4,6 +4,8 @@ name: Monitor
 # 08:00 שעון ישראל: יומי, ביום ראשון שבועי, ב-1 לחודש חודשי (במקום היומי). 20:00: סיכום ערב.
 # 05:00 UTC = 08:00 בקיץ; 06:00 UTC (בתוך ה-*/2) = 08:00 בחורף. 17:00 UTC = 20:00 בקיץ; 18:00 UTC (בתוך ה-*/2) = 20:00 בחורף.
 # notify.mjs --print-mode בוחר סיכום רק בחלון 08-12 / 20-24 בישראל, פעם אחת בכל חלון.
+# בדיקת UX מלאה = כ-20 דקות לכל טלפון, ולכן בסיכום היא מתחלקת ל-8 משימות במקביל (job ux). ההודעה נשלחת ב-job summary תמיד,
+# גם כשחלק מהבדיקה נתקע או נפל: אז כתוב בה מה לא נבדק.
 # ההיסטוריה (35 יום) נשמרת ב-actions/cache: כל ריצה שומרת מפתח חדש ו-restore-keys מחזיר את האחרון, כך שהרשומה נשארת "בשימוש" וה-7 ימים של תפוגה לא חלים.
 # אם ה-cache נמחק (ידנית/תקלה) ההיסטוריה מתחילה מחדש, והסיכומים השבועי/חודשי יציגו פחות נתונים עד שתצטבר.
 on:
@@ -26,12 +28,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  monitor:
+  # בוחר מצב. בדיקה רגילה (check) נגמרת כאן; סיכום ממשיך ל-ux ואז ל-summary.
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 25   # ביקורת הפריסה (גלילה בכל מסך) מאריכה את ריצת ה-UX
-    env:
-      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+      matrix: ${{ steps.mode.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,30 +42,108 @@ jobs:
           node-version: 22
       # מצב אחרון (ok/bad) – ב-cache ולא ב-commit. המפתח משתנה בכל הרצה; restore-keys מביא את האחרון.
       - name: Restore monitor state
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: monitor-state.json
-          key: monitor-state-${{ github.run_id }}
+          key: monitor-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: monitor-state-
       - name: Pick mode
         id: mode
         run: |
           if [ "${{ inputs.force_summary }}" = "true" ]; then F="--force"; else F=""; fi
           echo "mode=$(node tools/monitor/notify.mjs --print-mode --state monitor-state.json $F)" >> "$GITHUB_OUTPUT"
+          echo "matrix=$(node tools/monitor/ux.mjs --matrix)" >> "$GITHUB_OUTPUT"
+      - name: Health check
+        if: steps.mode.outputs.mode == 'check'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/monitor/health.mjs --out health.json > /dev/null
+      - name: Notify
+        if: steps.mode.outputs.mode == 'check'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node tools/monitor/notify.mjs --health health.json --state monitor-state.json --mode check
+      - name: Save monitor state
+        if: steps.mode.outputs.mode == 'check'
+        uses: actions/cache/save@v4
+        with:
+          path: monitor-state.json
+          key: monitor-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # בדיקת UX (כולל ביקורת פריסה - tools/qa/audit.cjs): כל טלפון בשני חלקים, במקביל. החלוקה: tools/monitor/ux.mjs
+  ux:
+    needs: check
+    if: needs.check.outputs.mode != 'check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.check.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: UX run
+        continue-on-error: true
+        env:
+          TVG_NO_WRITES: "1"   # לא כותבים לשרת התזכורות מהבדיקה
+          TVG_ONLY: ${{ matrix.device }}
+          TVG_PHASES: ${{ matrix.phases }}
+          PART: ${{ matrix.part }}
+        # בלי TVG_NOW: השעון מוקפא על 20:15 של היום, השעה שהבדיקות כתובות אליה (עם השעה האמיתית חלקן נכשלו בבוקר ובלילה).
+        # timeout עוצר לפני מגבלת ה-job, כדי שמה שכבר נבדק יישמר ויגיע לסיכום.
+        run: |
+          mkdir -p ux-out
+          (cd tools/qa && npm ci --no-audit --no-fund)
+          timeout -k 20 24m node tools/qa/shoot.cjs shots "https://eladweiss-ops.github.io/tv-guide/" 2>&1 | tee "ux-out/$TVG_ONLY.$PART.txt" || true
+          for f in 01_dial 02_tab_grid 05_settings_top; do cp "shots/${TVG_ONLY}_$f.png" ux-out/ 2>/dev/null || true; done
+      - name: Keep results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ux-${{ matrix.device }}-${{ matrix.part }}
+          path: ux-out
+          if-no-files-found: ignore
+          retention-days: 3
+
+  summary:
+    needs: [check, ux]
+    if: always() && needs.check.result == 'success' && needs.check.outputs.mode != 'check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Restore monitor state
+        uses: actions/cache/restore@v4
+        with:
+          path: monitor-state.json
+          key: monitor-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: monitor-state-
+      - name: Collect UX results
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ux-*
+          merge-multiple: true
+          path: ux
       - name: Health check
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node tools/monitor/health.mjs --out health.json > /dev/null
-      - name: UX run (summary only; כולל ביקורת פריסה - tools/qa/audit.cjs)
-        if: steps.mode.outputs.mode != 'check'
-        continue-on-error: true
-        env:
-          TVG_NO_WRITES: "1"   # לא כותבים לשרת התזכורות מהבדיקה
-        run: |
-          (cd tools/qa && npm ci --no-audit --no-fund)
-          export TVG_NOW="$(date -Iseconds)"
-          node tools/qa/shoot.cjs shots "https://eladweiss-ops.github.io/tv-guide/" 2>&1 | tee ux.txt || true
       - name: Notify
-        run: |
-          UX=""; [ -f ux.txt ] && UX="--ux ux.txt --shots shots"
-          node tools/monitor/notify.mjs --health health.json --state monitor-state.json --mode "${{ steps.mode.outputs.mode }}" $UX
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MODE: ${{ needs.check.outputs.mode }}
+        run: node tools/monitor/notify.mjs --health health.json --state monitor-state.json --mode "$MODE" --ux-dir ux --shots ux
+      - name: Save monitor state
+        uses: actions/cache/save@v4
+        with:
+          path: monitor-state.json
+          key: monitor-state-${{ github.run_id }}-${{ github.run_attempt }}

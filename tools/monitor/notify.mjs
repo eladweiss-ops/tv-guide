@@ -7,7 +7,7 @@
  *   📅 שבועי  – יום ראשון בבוקר, במקום היומי
  *   🗓 חודשי  – ב-1 לחודש בבוקר, במקום היומי
  *   node tools/monitor/notify.mjs --print-mode --state S [--force]     (check|daily|evening|weekly|monthly)
- *   node tools/monitor/notify.mjs --health H --state S --mode M [--ux ux.txt] [--shots dir]
+ *   node tools/monitor/notify.mjs --health H --state S --mode M [--ux ux.txt | --ux-dir dir] [--shots dir]
  * בלי TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID – לא שולח ולא נכשל.
  *
  * המצב (קובץ --state, ב-actions/cache): { open:{key:{text,since}}, incidents:[…], history:[…], lastSummaryDate }.
@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { summaryLine, israelNow, dow, addDays } from "./health.mjs";
+import { collectUx } from "./ux.mjs";
 
 const RLM = "‏"; // ‏ – כל שורה מתחילה בו כדי שהודעה עברית תוצג מימין לשמאל גם עם מספרים/לטינית
 export const HISTORY_DAYS = 35;
@@ -27,17 +28,23 @@ const line = (s) => RLM + s;
 
 // ───────── ניתוח פלט shoot.cjs ─────────
 export function parseUx(text) {
-  const out = { devices: [], overflow: [], errors: [], stepFailures: [], ran: !!text, audit: { devices: {}, total: 0, samples: {} } };
+  const out = { devices: [], overflow: [], errors: [], stepFailures: [], ran: !!text, missing: [], audit: { devices: {}, total: 0, samples: {} } };
   if (!text) return out;
   let dev = null;
   for (const raw of String(text).split(/\r?\n/)) {
     // ביקורת פריסה (tools/qa/audit.cjs): "audit <device> issues: N {...}" ואחריה עד 5 שורות דוגמה "    audit: [type] el <> el - msg @step"
-    const am = raw.match(/^audit\s+(\S+)\s+issues:\s*(\d+)/);
-    if (am) { dev = am[1]; out.audit.devices[am[1]] = +am[2]; out.audit.total += +am[2]; continue; }
+    const am = raw.match(/^audit\s+(\S+)(?:\s+\S+)?\s+issues:\s*(\d+)/); // המילה הנוספת: מספר הקבוצה (מכשיר מודפס פעם לכל קבוצה)
+    if (am) { dev = am[1]; out.audit.devices[am[1]] = (out.audit.devices[am[1]] || 0) + +am[2]; out.audit.total += +am[2]; continue; }
     const as = raw.match(/^\s{2,}audit:\s+(.+)$/);
     if (as) { const d = dev || "?"; (out.audit.samples[d] = out.audit.samples[d] || []).push(as[1].trim()); continue; }
     const m = raw.match(/^(\S+)\s+scrollWidth\/clientWidth\s+(\d+)\/(\d+)\s+errors:\s*(\d+)/);
-    if (m) { dev = m[1]; out.devices.push({ name: m[1], sw: +m[2], cw: +m[3], errors: +m[4] }); if (+m[2] > +m[3]) out.overflow.push(m[1] + " (" + m[2] + ">" + m[3] + ")"); continue; }
+    if (m) {
+      dev = m[1]; let d = out.devices.find((x) => x.name === dev);
+      if (!d) out.devices.push(d = { name: dev, sw: +m[2], cw: +m[3], errors: 0 });
+      d.errors += +m[4];
+      if (+m[2] > +m[3]) { if (!out.overflow.some((o) => o.startsWith(dev + " "))) out.overflow.push(dev + " (" + m[2] + ">" + m[3] + ")"); d.sw = +m[2]; d.cw = +m[3]; }
+      continue;
+    }
     const e = raw.match(/^\s{2,}(step .+|console: .+|pageerror: .+)$/);
     if (e) { const msg = e[1].trim(); (msg.startsWith("step ") ? out.stepFailures : out.errors).push((dev || "?") + ": " + msg); } // שגיאות של מכשיר מודפסות אחרי שורת המכשיר
   }
@@ -46,8 +53,12 @@ export function parseUx(text) {
 export const uxProblems = (ux) => {
   const p = [];
   if (!ux || !ux.ran) return p;
-  if (!ux.devices.length) p.push("UX: בדיקת ה-UX לא הצליחה לרוץ");
-  ux.stepFailures.forEach((s) => p.push("UX כשל בשלב – " + s));
+  if (!ux.devices.length && !(ux.missing && ux.missing.length)) p.push("UX: בדיקת ה-UX לא הצליחה לרוץ");
+  // אותו שלב שנכשל בכמה מכשירים = תקלה אחת; עד 8 שורות, כדי שההודעה לא תיחתך
+  const steps = new Map();
+  for (const s of ux.stepFailures) { const [, dev, name, msg] = s.match(/^(\S+): (step [^:]+):?\s*(.*)$/) || [null, "?", s, ""]; const e = steps.get(name) || { devs: [], msg }; if (!e.devs.includes(dev)) e.devs.push(dev); steps.set(name, e); }
+  [...steps].slice(0, 8).forEach(([name, e]) => p.push("UX כשל בשלב – " + (e.devs.length === 1 ? e.devs[0] + ": " : "") + name + (e.msg ? ": " + e.msg.slice(0, 160) : "") + (e.devs.length > 1 ? " (" + e.devs.join(", ") + ")" : "")));
+  if (steps.size > 8) p.push("UX ועוד " + (steps.size - 8) + " שלבים שנכשלו");
   ux.errors.slice(0, 6).forEach((s) => p.push("UX שגיאת קונסולה – " + s));
   if (ux.errors.length > 6) p.push("UX ועוד שגיאות קונסולה");
   ux.overflow.forEach((s) => p.push("UX גלילה אופקית ב-" + s));
@@ -76,6 +87,9 @@ export function pickMode({ prev, force = false, now = new Date() }) {
   return "daily";
 }
 
+// סיכום ערב שהתחיל לפני חצות ונשלח אחריה (בדיקת ה-UX אורכת כ-20 דקות) שייך ליום שבו התחיל – אחרת הסיכום של הערב הבא היה מדולג
+export const eveningDate = (now) => { const il = israelNow(now), d = il.slice(0, 10); return +il.slice(11, 13) < 12 ? addDays(d, -1) : d; };
+
 // ───────── היסטוריה ─────────
 export function makeEntry(health, ux, now) {
   const g = (health.info && health.info.guide) || {}, rep = g.channelsReport || {}, n = (health.info && health.info.netflix) || {}, c = (health.info && health.info.caches) || {};
@@ -89,7 +103,7 @@ export function makeEntry(health, ux, now) {
 }
 
 // ───────── החלטה ─────────
-// problems: כל התקלות הנוכחיות (טכניות + UX). בריצת check ה-UX לא נבדק, ולכן תקלות UX פתוחות נשארות פתוחות.
+// problems: כל התקלות הנוכחיות (טכניות + UX). כשה-UX לא נבדק (check) או לא הסתיים, תקלות UX פתוחות נשארות פתוחות.
 export function decide({ prev, problems, mode, health, ux, now = new Date() }) {
   const st = { open: {}, incidents: [], history: [], ...(prev || {}) };
   // המפתחות מחושבים מחדש מהטקסט: שינוי בנוסח המפתח לא שולח שוב תקלות שכבר פתוחות
@@ -97,7 +111,7 @@ export function decide({ prev, problems, mode, health, ux, now = new Date() }) {
   const nowIso = now.toISOString();
   const cur = {};
   for (const p of problems) cur[problemKey(p)] = p;
-  if (mode === "check") for (const k in st.open) if (/^UX/.test(st.open[k].text) && !(k in cur)) cur[k] = st.open[k].text;
+  if (mode === "check" || (ux && ux.missing && ux.missing.length)) for (const k in st.open) if (/^UX/.test(st.open[k].text) && !(k in cur)) cur[k] = st.open[k].text;
   const fresh = [], closed = [];
   for (const k in cur) if (!(k in st.open)) { fresh.push(cur[k]); st.open[k] = { text: cur[k], since: nowIso }; st.incidents.push({ key: k, text: cur[k], opened: nowIso, closed: null }); }
   for (const k of Object.keys(st.open)) if (!(k in cur)) {
@@ -118,7 +132,7 @@ export function decide({ prev, problems, mode, health, ux, now = new Date() }) {
   else if (mode === "daily" || mode === "evening") text = buildDaily(st, all, health, ux, now, mode === "evening");
   else if (mode === "weekly") text = buildPeriod(st, all, health, ux, now, 7);
   else if (mode === "monthly") text = buildPeriod(st, all, health, ux, now, 30);
-  if (mode === "evening") st.lastEveningDate = israelNow(now).slice(0, 10);
+  if (mode === "evening") st.lastEveningDate = eveningDate(now);
   else if (mode !== "check") st.lastSummaryDate = israelNow(now).slice(0, 10);
   if (mode !== "check") st.lastSummaryAt = nowIso;
   return { send: text != null, text, state: st };
@@ -158,14 +172,15 @@ function detailsBlock(health, now) {
   return out;
 }
 function statusBlock(all, health, ux, now) {
-  const out = [];
+  const out = [], uxMissing = (ux && ux.missing) || [];
   if (!all.length) {
     out.push(line("✅ <b>המערכת תקינה</b>"));
-    out.push(line(ux.ran && ux.devices.length ? "✅ UX תקין · " + ux.devices.length + " מכשירים, בלי שגיאות וגלילה אופקית" + (ux.audit && Object.keys(ux.audit.devices).length ? " · ביקורת פריסה: 0 בעיות" : "") : "UX: לא נבדק"));
+    if (!uxMissing.length) out.push(line(ux.ran && ux.devices.length ? "✅ UX תקין · " + ux.devices.length + " מכשירים, בלי שגיאות וגלילה אופקית" + (ux.audit && Object.keys(ux.audit.devices).length ? " · ביקורת פריסה: 0 בעיות" : "") : "UX: לא נבדק"));
   } else {
     out.push(line("🔴 <b>" + all.length + " תקלות פתוחות</b>"), ...bullets(all));
-    if (!health.problems.length && !(ux.ran && uxProblems(ux).length)) out.push(line("UX: לא נבדק"));
+    if (!uxMissing.length && !health.problems.length && !(ux.ran && uxProblems(ux).length)) out.push(line("UX: לא נבדק"));
   }
+  if (uxMissing.length) out.push(line("⚠️ בדיקת המסכים לא הסתיימה הפעם. חסר: " + escapeHtml(uxMissing.join(" · "))));
   out.push(...detailsBlock(health, now));
   return out;
 }
@@ -221,13 +236,15 @@ export function buildPeriod(st, all, health, ux, now, days) {
   return out.join("\n");
 }
 
+// מגבלת טלגרם. חותכים בסוף שורה, כי תגית HTML שנחתכה באמצע מפילה את כל ההודעה
+export const clip = (text, max = 4000) => (text.length <= max ? text : text.slice(0, Math.max(0, text.lastIndexOf("\n", max - 3))) + "\n" + RLM + "…");
 export const formatText = (text) => (text ? text.split("\n").map((l) => (l.startsWith(RLM) ? l : line(l))).join("\n") : text);
 
 // ───────── טלגרם ─────────
 export async function sendMessage({ token, chat, text, fetchFn = fetch }) {
   const r = await fetchFn("https://api.telegram.org/bot" + token + "/sendMessage", {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ chat_id: chat, text: text.slice(0, 4000), parse_mode: "HTML", disable_web_page_preview: true }),
+    body: JSON.stringify({ chat_id: chat, text: clip(text), parse_mode: "HTML", disable_web_page_preview: true }),
   });
   return r.ok;
 }
@@ -249,7 +266,9 @@ async function main() {
   const mode = arg("--mode") || "check";
   const health = readJson(arg("--health") || "health.json") || { ok: false, problems: ["אין תוצאת בדיקת בריאות (health.json חסר)"], info: {} };
   const uxText = arg("--ux") && fs.existsSync(arg("--ux")) ? fs.readFileSync(arg("--ux"), "utf8") : "";
-  const ux = parseUx(uxText);
+  const parts = arg("--ux-dir") ? collectUx(arg("--ux-dir")) : null;
+  const ux = parseUx(parts ? parts.text : uxText);
+  if (parts) { ux.missing = parts.missing; console.log("ux missing:", parts.missing.join(" | ") || "none"); }
   const problems = [...health.problems, ...uxProblems(ux)];
   const d = decide({ prev, problems, mode, health, ux });
   fs.writeFileSync(statePath, JSON.stringify(d.state));

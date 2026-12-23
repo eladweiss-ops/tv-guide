@@ -5,7 +5,7 @@
 //
 // מה נשאר: רק תוכניות מהיום והלאה, רק בערוצים שניסינו לשלוף מוואלה, ורק בתוך חור של 6 שעות ומעלה בלוח החדש
 // שבו ללוח הקודם יש 3 תוכניות ומעלה. לכן אין כפילויות, ויום שנשמר נעלם מעצמו כשהוא עובר.
-// נרשם ב-guide.json: kept = {ערוץ: {יום: כמה תוכניות נשמרו}} · carried = ערוצים שנכשלו בוואלה והיום/מחר שלהם מהלוח הקודם (לניטור)
+// נרשם ב-guide.json: k:1 על כל תוכנית שנשמרה (retry.mjs מחליף רק אותן) · kept = {ערוץ: {יום: כמה תוכניות נשמרו}} · carried = ערוצים שנכשלו בוואלה והיום/מחר שלהם מהלוח הקודם (לניטור)
 import { readFile, writeFile } from "node:fs/promises";
 
 export const GAP_MIN = 360, MIN_IN_GAP = 3, MIN_CHANNEL = 5;
@@ -45,7 +45,7 @@ export function keepDays(guide, prev, today = ilToday()) {
     if (!keep.length || fresh.length + keep.length < MIN_CHANNEL) continue;
     if (!guide.channels.some((x) => String(x.id) === id)) guide.channels.push({ id: c.id, name: c.name, prov: c.prov || "" });
     kept[id] = {};
-    for (const p of keep) { const d = p.start.slice(0, 10); kept[id][d] = (kept[id][d] || 0) + 1; add.push({ ...p }); }
+    for (const p of keep) { const d = p.start.slice(0, 10); kept[id][d] = (kept[id][d] || 0) + 1; add.push({ ...p, k: 1 }); }
   }
   if (add.length) {
     // כל תוכניות הערוץ יחד ולפי הזמן, במקום שבו הערוץ מופיע בקובץ

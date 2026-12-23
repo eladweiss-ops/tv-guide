@@ -9,3 +9,5 @@ hot-local.log
 *service-account*.json
 hot-raw.json
 guide-prev.json
+retry-work/
+retry-state.json

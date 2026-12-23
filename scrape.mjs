@@ -107,23 +107,22 @@ async function discoverChannels() {
   return prov;
 }
 
-// היום בשעון ישראל, YYYY-MM-DD (הלוח בשעון ישראל; GitHub רץ ב-UTC)
-const ilToday = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jerusalem" }).format(new Date());
-export async function carryOver(ids, channels, programs, prevPath = "guide.json") {
+// הלוח הקודם נשמר לקובץ זמני, ו-keep_days.mjs (אחרי ההשלמות מאתרי הערוצים) מחזיר ממנו ימים שחסרים.
+// ערוץ שהיה בלוח הקודם ונכשל היום נכנס בינתיים לרשימת הערוצים בלי תוכניות, כדי שאתר הערוץ (כאן, רשת, ספורט 1) ימלא אותו בלוח טרי.
+// רק ערוצי וואלה שניסינו לשלוף עכשיו (לא ערוצים שמוסיפים שלבי ההעשרה אחר כך).
+export async function savePrev(ids, channels, prevPath = "guide.json", outPath = "guide-prev.json") {
   let prev;
-  try { prev = JSON.parse(await readFile(prevPath, "utf8")); } catch { return []; }
-  if (!prev || !Array.isArray(prev.channels) || !Array.isArray(prev.programs)) return [];
-  const tried = new Set(ids), have = new Set(channels.map((c) => c.id)), cut = ilToday() + "T00:00", out = [];
+  try { prev = JSON.parse(await readFile(prevPath, "utf8")); } catch { prev = null; }
+  if (!prev || !Array.isArray(prev.channels) || !Array.isArray(prev.programs)) prev = { channels: [], programs: [] };
+  const tried = new Set(ids), have = new Set(channels.map((c) => c.id)), failed = [];
   for (const c of prev.channels) {
     if (!tried.has(c.id) || have.has(c.id)) continue;
-    const ps = prev.programs.filter((p) => p.ch === c.id && p.start >= cut).map((p) => ({ ch: p.ch, start: p.start, title: p.title }));
-    if (ps.length < 5) continue; // אין מה להציל (גם ערוץ ישן/מת שוואלה כבר לא מגיש)
     channels.push({ id: c.id, name: c.name, prov: c.prov || "" });
-    programs.push(...ps);
-    out.push(c.id);
-    console.error(`channel ${c.id} ${c.name}: נכשל היום – נשארות ${ps.length} תוכניות מהלוח הקודם`);
+    failed.push(c.id);
+    console.error(`channel ${c.id} ${c.name}: נכשל היום – יושלם מאתר הערוץ או מהלוח הקודם`);
   }
-  return out;
+  await writeFile(outPath, JSON.stringify({ tried: ids, failed, channels: prev.channels.filter((c) => tried.has(c.id)), programs: prev.programs.filter((p) => tried.has(p.ch)) }));
+  return failed;
 }
 
 async function main() {
@@ -193,11 +192,8 @@ async function main() {
     console.error("לא נשלף אף ערוץ. guide.json לא עודכן.");
     process.exit(1);
   }
-  // ערוץ שהיה בלוח הקודם ונכשל היום (גם אחרי ניסיונות חוזרים): משאירים את התוכניות שלו מהיום והלאה מהלוח הקודם,
-  // במקום שייעלם. רק ערוצי וואלה שניסינו לשלוף עכשיו (לא ערוצים שמוסיפים שלבי ההעשרה אחר כך). הרשימה נשמרת ב-carried לניטור
-  const carried = await carryOver(ids, channels, programs);
+  await savePrev(ids, channels);
   const out = { updated: new Date().toISOString(), channels, programs };
-  if (carried.length) out.carried = carried;
   await writeFile("guide.json", JSON.stringify(out));
   console.log(`guide.json: ${channels.length} channels, ${programs.length} programs`);
 }

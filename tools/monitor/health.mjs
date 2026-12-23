@@ -35,15 +35,16 @@ export const KEY_CHANNELS = [
   { label: "רשת 13", test: (n) => /^רשת/.test(n), minDays: 4 },
   { label: "ערוץ 14", test: (n) => /^ערוץ 14$/.test(n), minDays: 5, shabbat: true },
   { label: "i24NEWS", test: (n) => /^i24news$/i.test(n), minDays: 4 },
-  { label: "ערוץ הכנסת", test: (n) => /^ערוץ הכנסת$/.test(n), minDays: 4 },
+  // ערוץ הכנסת וספורט 1-4/6: 3 ימים ולא 4. המקורות עצמם מפרסמים לפעמים רק 3 ימים קדימה, וזו לא תקלה (29.11, 6.12, 13.12, 20.12)
+  { label: "ערוץ הכנסת", test: (n) => /^ערוץ הכנסת$/.test(n), minDays: 3 },
   { label: "כאן חינוכית", test: (n) => /^כאן חינוכית$/.test(n), minDays: 2 },
-  { label: "ספורט 1", test: (n) => /^ספורט 1(\s|$)/.test(n), minDays: 4 },
+  { label: "ספורט 1", test: (n) => /^ספורט 1(\s|$)/.test(n), minDays: 3 },
   { label: "ספורט 5", test: (n) => /^ספורט 5/.test(n), minDays: 4 },
   // ערוצי ספורט 2/3/4/6 נעלמו מהלוח בכמה ימים בלי התרעה (13.11, 18-19.11, 25-26.11) – כך הוחמץ משחק של מכבי חיפה ב-28.11
-  { label: "ספורט 2", test: (n) => /^(ספורט|sport) 2(\s|$)/i.test(n), minDays: 4 },
-  { label: "ספורט 3", test: (n) => /^(ספורט|sport) 3(\s|$)/i.test(n), minDays: 4 },
-  { label: "ספורט 4", test: (n) => /^(ספורט|sport) 4(\s|$)/i.test(n), minDays: 4 },
-  { label: "ספורט 6", test: (n) => /^(ספורט|sport) 6(\s|$)/i.test(n), minDays: 4 },
+  { label: "ספורט 2", test: (n) => /^(ספורט|sport) 2(\s|$)/i.test(n), minDays: 3 },
+  { label: "ספורט 3", test: (n) => /^(ספורט|sport) 3(\s|$)/i.test(n), minDays: 3 },
+  { label: "ספורט 4", test: (n) => /^(ספורט|sport) 4(\s|$)/i.test(n), minDays: 3 },
+  { label: "ספורט 6", test: (n) => /^(ספורט|sport) 6(\s|$)/i.test(n), minDays: 3 },
 ];
 const SITE = "https://eladweiss-ops.github.io/tv-guide/";
 const SERVER = "https://tv-guide-cal.vercel.app";
@@ -90,25 +91,42 @@ export function evaluateGuide(guide, now = new Date()) {
   for (const p of progs) { let m = byCh.get(p.ch); if (!m) byCh.set(p.ch, m = {}); const d = p.start.slice(0, 10); m[d] = (m[d] || 0) + 1; }
   info.days = new Set(progs.map((p) => p.start.slice(0, 10)).filter((d) => d >= today)).size;
   info.channelsReport = {};
+  // הימים שחייבים להיות מכוסים נספרים מהיום שבו הלוח נבנה: אחרי חצות ועד הבנייה של 04:30 היום הרביעי עוד לא אמור להיות שם
+  // (כך נפתחו כל לילה התראות שנסגרו עד הבוקר). לוח שלא נבנה בזמן מתריע בנפרד, למעלה
+  const built = guide && guide.updated ? israelNow(new Date(guide.updated)).slice(0, 10) : today;
+  const base = built < today ? addDays(today, -1) : today;
+  // kept (keep_days.mjs): ימים שהמקור לא נתן ומוצגים מהלוח הקודם. {ערוץ: {יום: כמה תוכניות}}
+  const keptOf = (guide && guide.kept) || {};
+  const isKept = (id, d) => { const n = (keptOf[id] || {})[d] || 0; return n > 0 && n >= ((byCh.get(id) || {})[d] || 0) / 2; };
+  const covered = new Set(); // ערוצים שכבר דווחו בהתראה של ערוץ מרכזי
   for (const k of KEY_CHANNELS) {
     const ids = chans.filter((c) => k.test(cleanName(c.name))).map((c) => c.id);
     if (!ids.length) { problems.push(k.label + ": הערוץ לא נמצא בלוח"); info.channelsReport[k.label] = { found: false }; continue; }
     // כמה מזהים יכולים להתאים (SD/HD): יום נחשב "עם נתונים" אם לפחות אחד מהם עם תוכניות
     const dayCount = (d) => Math.max(...ids.map((id) => (byCh.get(id) || {})[d] || 0));
-    const missing = [], counts = {};
+    const missing = [], old = [], counts = {}, last = addDays(base, k.minDays - 1);
     for (let i = 0; i < k.minDays; i++) {
       const d = addDays(today, i); counts[d] = dayCount(d);
-      if (counts[d] === 0 && !(k.shabbat && dow(d) === 6)) missing.push(d);
+      if (d > last) continue;
+      if (counts[d] === 0) { if (!(k.shabbat && dow(d) === 6)) missing.push(d); }
+      else if (ids.every((id) => !((byCh.get(id) || {})[d]) || isKept(id, d))) old.push(d);
     }
-    info.channelsReport[k.label] = { found: true, today: counts[today] || 0, days: counts, missing };
-    if (missing.length) problems.push(k.label + ": אין תוכניות ב-" + missing.length + " מתוך " + k.minDays + " הימים הקרובים (" + missing.map(dm).join(", ") + ")");
+    info.channelsReport[k.label] = { found: true, today: counts[today] || 0, days: counts, missing, ...(old.length ? { kept: old } : {}) };
+    if (missing.length) problems.push(k.label + ": אין תוכניות ב-" + missing.length + " מתוך " + k.minDays + " הימים הקרובים (" + missing.map(dm).join(", ") + ")" + (missing[0] === today ? ", כולל היום" : ""));
+    // המקור נפל והלוח הקודם מחליף אותו: המשתמש רואה לוח, אבל הוא עלול להיות לא מעודכן
+    if (old.length) { problems.push(k.label + ": המקור לא נתן לוח, מוצג הלוח הקודם (" + old.map(dm).join(", ") + ")"); ids.forEach((id) => covered.add(id)); }
   }
-  // scrape.mjs: ערוצים שנכשלו בוואלה ונשארו מהלוח הקודם (עדיין מוצגים, אבל המקור נפל)
+  // keep_days.mjs: ערוצים שנכשלו בוואלה, אתר הערוץ לא מילא אותם, והיום/מחר שלהם מהלוח הקודם.
+  // שורה לכל ערוץ, כדי שערוץ אחד שנוסף או חזר לא ייראה כתקלה חדשה בכל האחרים. מעל 8 – תקלה כללית אחת
   if (Array.isArray(guide && guide.carried) && guide.carried.length) {
-    const nm = guide.carried.map((id) => (chans.find((c) => c.id === id) || {}).name || id);
-    info.carried = nm;
-    problems.push("וואלה נכשל ב-" + nm.length + " ערוצים, מוצגים מהלוח של אתמול: " + nm.slice(0, 8).join(", ") + (nm.length > 8 ? "…" : ""));
+    const nm = (id) => (chans.find((c) => c.id === id) || {}).name || id;
+    info.carried = guide.carried.map(nm);
+    const rest = guide.carried.filter((id) => !covered.has(id));
+    if (rest.length > 8) problems.push("וואלה נכשל ב-" + rest.length + " ערוצים, מוצגים מהלוח הקודם");
+    else for (const id of rest) problems.push("וואלה נכשל בערוץ " + nm(id) + ", מוצג מהלוח הקודם");
   }
+  const keptIds = Object.keys(keptOf);
+  if (keptIds.length) info.kept = keptIds.map((id) => (chans.find((c) => c.id === id) || {}).name || id);
   const hot = chans.filter((c) => /^HOT\s/i.test(c.name)).slice(0, T.HOT_SAMPLE);
   if (hot.length) {
     const ok = hot.filter((c) => ((byCh.get(c.id) || {})[today] || 0) > 0).length;

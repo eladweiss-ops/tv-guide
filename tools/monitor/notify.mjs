@@ -61,7 +61,8 @@ export const uxProblems = (ux) => {
 
 // ───────── זהות תקלה ─────────
 // מפתח יציב: בלי מספרים (גיל בשעות, כמויות משתנים) כדי ש"אותה תקלה" לא תיחשב חדשה בכל ריצה.
-export const problemKey = (t) => String(t).replace(/\d+([.,]\d+)*/g, "#").replace(/\s+/g, " ").trim();
+// גם רשימת תאריכים היא מספר אחד: "(24.12, 25.12)" ו-"(25.12)" הן אותה תקלה, ולא התראה חדשה בכל פעם שיום עובר
+export const problemKey = (t) => String(t).replace(/\d+([.,]\d+)*/g, "#").replace(/#(, #)+/g, "#").replace(/\s+/g, " ").trim();
 
 // ───────── בחירת מצב ─────────
 // בוקר: בין 08:00 ל-11:59 בישראל, פעם ביום (עמיד לעיכובי cron): ב-1 לחודש חודשי, ביום ראשון שבועי, אחרת יומי.
@@ -91,7 +92,8 @@ export function makeEntry(health, ux, now) {
 // problems: כל התקלות הנוכחיות (טכניות + UX). בריצת check ה-UX לא נבדק, ולכן תקלות UX פתוחות נשארות פתוחות.
 export function decide({ prev, problems, mode, health, ux, now = new Date() }) {
   const st = { open: {}, incidents: [], history: [], ...(prev || {}) };
-  st.open = { ...st.open }; st.incidents = st.incidents.map((i) => ({ ...i })); st.history = st.history.slice();
+  // המפתחות מחושבים מחדש מהטקסט: שינוי בנוסח המפתח לא שולח שוב תקלות שכבר פתוחות
+  st.open = Object.fromEntries(Object.values(st.open).map((o) => [problemKey(o.text), o])); st.incidents = st.incidents.map((i) => ({ ...i, key: problemKey(i.text) })); st.history = st.history.slice();
   const nowIso = now.toISOString();
   const cur = {};
   for (const p of problems) cur[problemKey(p)] = p;
@@ -145,6 +147,7 @@ function detailsBlock(health, now) {
   const out = [];
   out.push(line("📺 <b>הלוח</b>: " + (g.updated ? "עודכן " + whenIL(g.updated, now) : "לא נבדק")));
   if (g.programs) out.push(line("   " + g.programs.toLocaleString("en-US") + " תוכניות · " + (g.days || 0) + " ימים קדימה · " + (g.synopsisPct || 0) + "% עם תקציר ב-72 השעות הקרובות"));
+  if (g.kept && g.kept.length) out.push(line("   השלמה מהלוח הקודם: " + escapeHtml(g.kept.slice(0, 8).join(", ")) + (g.kept.length > 8 ? " ועוד " + (g.kept.length - 8) : "")));
   const home = [];
   if (c.x14At) home.push("ערוץ 14 עודכן " + whenIL(c.x14At, now));
   if (c.hotNewest) home.push("תקצירי HOT עד " + dmShort(c.hotNewest.slice(0, 10)));

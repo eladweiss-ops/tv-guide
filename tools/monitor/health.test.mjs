@@ -76,9 +76,42 @@ test("ערוץ ספורט 3 שנעלם מהלוח מתריע (28.11)", () => {
   assert.ok(evaluateGuide(fakeGuide({ drop: ["s3"] }), NOW).problems.some((p) => p.startsWith("ספורט 3") && p.includes("לא נמצא")));
 });
 
-test("ערוצים שנשארו מהלוח הקודם (carried) מתריעים בשם", () => {
-  const g = fakeGuide(); g.carried = ["s3", "s6"];
-  assert.ok(evaluateGuide(g, NOW).problems.some((p) => p.includes("וואלה נכשל ב-2") && p.includes("SPORT 3 HD")));
+test("ערוצים שנשארו מהלוח הקודם (carried): שורה לכל ערוץ, מעל 8 – שורה אחת", () => {
+  const g = fakeGuide(); g.carried = ["s3", "h1"];
+  const p = evaluateGuide(g, NOW).problems;
+  assert.equal(p.length, 2);
+  assert.ok(p.some((x) => x.includes("וואלה נכשל") && x.includes("SPORT 3 HD")));
+  g.carried = Array.from({ length: 12 }, (_, i) => "h" + i);
+  const many = evaluateGuide(g, NOW).problems;
+  assert.equal(many.length, 1); assert.ok(many[0].includes("12 ערוצים"));
+});
+
+test("ספורט: יום שהמקור לא נתן ומוצג מהלוח הקודם (kept) עדיין מתריע, פעם אחת לערוץ", () => {
+  const g = fakeGuide(); g.kept = { s2: { [day(1)]: 24, [day(2)]: 24 } }; g.carried = ["s2"];
+  const p = evaluateGuide(g, NOW).problems;
+  assert.equal(p.length, 1);
+  assert.ok(p[0].startsWith("ספורט 2: המקור לא נתן לוח, מוצג הלוח הקודם (31.10, 01.11)"));
+});
+
+test("ערוץ שהושלם מאתר הערוץ, או יום שנשמרו בו רק כמה תוכניות: לא תקלה", () => {
+  const g = fakeGuide(); g.kept = { s2: { [day(1)]: 5 }, h3: { [day(1)]: 24 } };
+  const r = evaluateGuide(g, NOW);
+  assert.deepEqual(r.problems, []);
+  assert.deepEqual(r.info.kept, ["ספורט 2", "HOT ערוץ 3"]); // נשאר כמידע בסיכום היומי
+});
+
+test("ספורט: יום שחסר לגמרי מתריע, היום הרביעי שעוד לא פורסם לא", () => {
+  assert.deepEqual(evaluateGuide(fakeGuide({ skip: { s2: [day(3)], s6: [day(3)], xk: [day(3)] } }), NOW).problems, []);
+  assert.ok(evaluateGuide(fakeGuide({ skip: { s2: [day(2)] } }), NOW).problems.some((p) => p.startsWith("ספורט 2: אין תוכניות ב-1 מתוך 3") && !p.includes("כולל היום")));
+  assert.ok(evaluateGuide(fakeGuide({ skip: { s2: [day(0)] } }), NOW).problems.some((p) => p.startsWith("ספורט 2") && p.endsWith("כולל היום")));
+});
+
+test("אחרי חצות ולפני הבנייה של הבוקר: היום האחרון בחלון עוד לא אמור להיות בלוח", () => {
+  const night = new Date("2026-10-30T23:30:00Z"); // 01:30 בישראל, 31.10. הלוח נבנה ב-30.10
+  const g = fakeGuide({ updated: "2026-10-30T02:20:00Z", skip: { k12: [day(4), day(5), day(6), day(7)], s2: [day(3), day(4), day(5), day(6), day(7)] } });
+  assert.deepEqual(evaluateGuide(g, night).problems, []);
+  g.updated = "2026-10-31T02:20:00Z"; // נבנה הבוקר ועדיין חסר: תקלה אמיתית
+  assert.ok(evaluateGuide(g, new Date("2026-10-31T06:00:00Z")).problems.some((p) => p.startsWith("קשת 12")));
 });
 
 test("נטפליקס", () => {

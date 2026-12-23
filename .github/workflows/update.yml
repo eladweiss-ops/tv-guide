@@ -67,6 +67,10 @@ jobs:
       - name: Add Keshet 12 summaries
         continue-on-error: true
         run: node enrich_keshet.mjs
+      # אחרי כל ההשלמות מאתרי הערוצים: רק מה שעדיין חסר חוזר מהלוח הקודם (guide-prev.json, נכתב ב-scrape.mjs)
+      - name: Keep days that are still missing from the previous guide
+        continue-on-error: true
+        run: node keep_days.mjs
       - name: Fetch HOT via the Tel Aviv relay (HOT and channel 14 block servers outside Israel)
         continue-on-error: true
         timeout-minutes: 3
@@ -118,7 +122,9 @@ jobs:
       # ⚽ הקבוצה שלי: תזכורות אוטומטיות בצד השרת על הלוח החדש (גם למי שלא פותח את האפליקציה). אף פעם לא מכשיל את העדכון.
       # GitHub Pages מתעדכן דקה-שתיים אחרי ה-push: השרת מחזיר stale עד שהוא רואה את הלוח הזה (updated), ואז מנסים שוב.
       # צריך את אותו CRON_SECRET כמו ב-Vercel (Settings > Secrets and variables > Actions > CRON_SECRET). בלעדיו – מדלגים (ה-cron היומי עדיין מריץ).
+      # רק מ-main: ריצת בדיקה על ענף אחר לא נוגעת בתזכורות של המשתמשים
       - name: Server-side team reminders (team-sync)
+        if: github.ref == 'refs/heads/main'
         continue-on-error: true
         timeout-minutes: 10
         env:

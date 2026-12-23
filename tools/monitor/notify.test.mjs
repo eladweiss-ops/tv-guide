@@ -25,6 +25,21 @@ test("bad→bad באותן תקלות שקט, since נשמר, מספרים מש�
   assert.equal(problemKey("הלוח לא התעדכן 31 שעות"), problemKey("הלוח לא התעדכן 33 שעות"));
 });
 
+test("רשימת ימים שמתקצרת היא אותה תקלה; כשהחוסר מגיע להיום – הודעה חדשה", () => {
+  const a = "ספורט 2: אין תוכניות ב-2 מתוך 3 הימים הקרובים (24.12, 25.12)", b = "ספורט 2: אין תוכניות ב-1 מתוך 3 הימים הקרובים (25.12)";
+  assert.equal(problemKey(a), problemKey(b));
+  const d1 = run({}, [a]), d2 = run(d1.state, [b]);
+  assert.equal(d2.send, false);
+  assert.equal(run(d2.state, [b + ", כולל היום"]).send, true);
+});
+
+test("מצב שנשמר עם מפתח בנוסח הישן: תקלה פתוחה לא נשלחת שוב, ונסגרת כרגיל", () => {
+  const t = "ספורט 2: אין תוכניות ב-2 מתוך 4 הימים הקרובים (24.12, 25.12)", old = "ספורט #: אין תוכניות ב-# מתוך # הימים הקרובים (#, #)";
+  const prev = { open: { [old]: { text: t, since: "2026-10-29T00:00:00Z" } }, incidents: [{ key: old, text: t, opened: "2026-10-29T00:00:00Z", closed: null }] };
+  const d = run(prev, [t]); assert.equal(d.send, false); assert.equal(d.state.incidents.length, 1);
+  assert.ok(run(d.state, []).state.incidents[0].closed);
+});
+
 test("תקלה נוספת על גבי קיימת – שולח, עם החדשה בלבד כחדשה והקיימת כ'עדיין פתוחות'", () => {
   const d1 = run({}, ["א: x"]);
   const d2 = run(d1.state, ["א: x", "ב: y"]);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addMissing } from "../enrich_sport1.mjs";
+import { addMissing, fillable } from "../enrich_sport1.mjs";
 
 const items = Array.from({ length: 12 }, (_, i) => ({ start: `2026-12-08T${String(i * 2).padStart(2, "0")}:00`, title: "משחק " + i, desc: i ? "תקציר" : "", lv: i % 2 }));
 
@@ -21,7 +21,7 @@ test("ספורט 1 קיים בוואלה עם תוכניות: לא נוגעים"
 test("מעט מדי שידורים באתר, או ערוץ בלי השלמה: לא מוסיפים", () => {
   const g = { channels: [], programs: [] };
   assert.equal(addMissing(g, "1", items.slice(0, 5)), 0);
-  assert.equal(addMissing(g, "3", items), 0);
+  assert.equal(addMissing(g, "9", items), 0);
   assert.equal(g.channels.length, 0);
 });
 
@@ -34,4 +34,17 @@ test("יום חלקי בוואלה (פחות מ-6) ביום מלא באתר: נ�
   assert.equal(g.programs.filter((p) => p.start.startsWith("2026-12-08")).length, 21);
   assert.equal(g.programs.filter((p) => p.start.startsWith("2026-12-14")).length, 3); // האתר לא מלא ביום הזה
   assert.equal(g.programs.filter((p) => p.ch === "999").length, 2);                   // ערוץ אחר
+});
+
+test("ספורט 3 נעלם לגמרי (17.12): נבנה מהאתר בשני המזהים, SD ו-HD", () => {
+  const g = { channels: [], programs: [] };
+  assert.equal(addMissing(g, "3", items), 12);
+  assert.deepEqual(g.channels.map((c) => c.id), ["3762", "3761"]);
+  assert.equal(g.programs.length, 24);
+});
+
+test("ספורט 2 עם 5 תוכניות בלבד (23.12): אין יום מלא למדוד הסכמה, והמזהה המוכר מאפשר השלמה; ערוץ אחר או הסכמה נמוכה – לא", () => {
+  const g = { channels: [{ id: "520", name: "ספורט 2" }, { id: "999", name: "ספורט 2 HD" }], programs: [] };
+  assert.deepEqual(fillable(g, "2", new Map()), ["520"]);
+  assert.deepEqual(fillable(g, "2", new Map([["520", [0.1]], ["999", [0.9]]])), ["999"]);
 });

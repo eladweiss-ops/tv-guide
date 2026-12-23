@@ -7,8 +7,16 @@ import { fillGaps, nextDays } from "./fill.mjs";
 
 const BASE = "https://sport1.maariv.co.il/broadcast-schedule/";
 const SITE = { 1: "2", 2: "3", 3: "4", 4: "5", 6: "1" }; // מספר הערוץ → channel_id באתר
-// ערוץ שוואלה הפסיק לפרסם (ספורט 1: הדף ריק מ-2.12.2026) – בונים אותו מהאתר, באותו מזהה כמו קודם (תזכורות/מועדפים נשמרים)
-export const FALLBACK = { 1: { id: "3540", name: "ספורט 1 HD", prov: "yes" } };
+// המזהים הקבועים של הערוצים. שני שימושים:
+// 1. ערוץ שנעלם מוואלה לגמרי (ספורט 1: הדף ריק מ-2.12.2026; ספורט 2/3/4/6 ב-10.12 וב-17.12) – נבנה מהאתר, באותו מזהה (תזכורות/מועדפים נשמרים)
+// 2. ערוץ שוואלה נתן לו פחות מיום מלא אחד (23.12.2026: 5 תוכניות) – אין במה למדוד הסכמה עם האתר, אבל המזהה מוכר ולכן משלימים
+export const FALLBACK = {
+  1: [{ id: "3540", name: "ספורט 1 HD", prov: "yes" }],
+  2: [{ id: "520", name: "ספורט 2", prov: "hot" }],
+  3: [{ id: "3762", name: "SPORT 3 HD", prov: "hot" }, { id: "3761", name: "SPORT 3", prov: "hot" }],
+  4: [{ id: "3763", name: "SPORT 4", prov: "hot" }],
+  6: [{ id: "3539", name: "ספורט 6 HD", prov: "hot" }],
+};
 const HEADERS = { "user-agent": "Mozilla/5.0 (personal TV guide)", "accept-language": "he" };
 const MIN_DAY = 6; // פחות מזה ביום בוואלה = יום חלקי (כמו minPerDay של fillGaps)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -24,10 +32,22 @@ export function addMissing(guide, no, items) {
   const fb = FALLBACK[no];
   if (!fb || items.length < 10) return 0;
   if (guide.channels.some((c) => sportNo(c.name) === +no && guide.programs.some((p) => String(p.ch) === String(c.id)))) return 0;
-  guide.programs = guide.programs.filter((p) => String(p.ch) !== fb.id);
-  if (!guide.channels.some((c) => String(c.id) === fb.id)) guide.channels.push({ ...fb });
-  for (const x of items) { const p = { ch: fb.id, start: x.start, title: x.title }; if (x.desc) p.desc = x.desc; if (x.lv != null) p.lv = x.lv; guide.programs.push(p); }
+  const ids = new Set(fb.map((f) => f.id));
+  guide.programs = guide.programs.filter((p) => !ids.has(String(p.ch)));
+  for (const f of fb) {
+    if (!guide.channels.some((c) => String(c.id) === f.id)) guide.channels.push({ ...f });
+    for (const x of items) { const p = { ch: f.id, start: x.start, title: x.title }; if (x.desc) p.desc = x.desc; if (x.lv != null) p.lv = x.lv; guide.programs.push(p); }
+  }
   return items.length;
+}
+
+// הערוצים שמותר להשלים מהאתר: כאלה שהלוח שלהם בוואלה מסכים עם האתר (ממוצע 60%+), או מזהה מוכר שאין לו אפילו יום מלא אחד למדוד
+export function fillable(guide, no, agr) {
+  const known = new Set((FALLBACK[no] || []).map((f) => f.id));
+  return guide.channels.filter((c) => sportNo(c.name) === +no).map((c) => c.id).filter((id) => {
+    const a = agr.get(String(id)) || [];
+    return a.length ? a.reduce((x, y) => x + y, 0) / a.length >= 0.6 : known.has(String(id));
+  });
 }
 
 // יום חלקי בוואלה (פחות מ-MIN_DAY) ביום שהאתר מפרסם בו לוח מלא: מוחקים אותו, כדי ש-fillGaps יכניס את הלוח של האתר במקומו
@@ -126,7 +146,7 @@ async function main() {
   // ורק לערוץ שהלוח שלו בוואלה מסכים עם האתר (ממוצע הסכמה 60%+), כדי לא להשלים ערוץ אחר עם שם דומה
   let filled = 0;
   for (const no of Object.keys(SITE)) {
-    const ids = guide.channels.filter((c) => sportNo(c.name) === +no).map((c) => c.id).filter((id) => { const a = agr.get(String(id)) || []; return a.length && a.reduce((x, y) => x + y, 0) / a.length >= 0.6; });
+    const ids = fillable(guide, no, agr);
     const items = [];
     for (const day of days) if (looksComplete(sched.get(no + "|" + day) || [], 10, 540)) for (const it of sched.get(no + "|" + day)) {
       // "סיכום המחזור בגרמניה" + "סיכום המחזור בגרמניה 2026/27" – התוספת היא רק העונה, לא תקציר

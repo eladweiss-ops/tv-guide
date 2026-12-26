@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://image.tmdb.org"><!-- פוסטרים של נטפליקס/דיסני+: החיבור מוכן לפני התמונה הראשונה -->
 <script>
 /* גרסה ועדכון: כאן, ורק כאן, מעלים VERSION ו-BUILD בכל שינוי. BUILD משמש גם כ-?v= לקובצי css/js (cache busting). */
-var VERSION = "1.95", BUILD = "2026-12-19.95";
+var VERSION = "1.96", BUILD = "2026-12-26.96";
 window.TVG = { VERSION: VERSION, BUILD: BUILD, files: {}, failed: [], list: [] };
 /* ?r2=<זמן> מופיע רק אחרי כשל טעינה (ראו הסקריפט האחרון); הוא עוקף מטמון של css/js */
 var BUST = (location.search.match(/[?&]r2=(\d+)/) || [])[1];
@@ -40,7 +40,8 @@ document.write('<link rel="stylesheet" href="css/party.css?v=' + TVG.v + '">'); 
   <header class="top">
     <div class="head">
       <h1 id="ttl">היום</h1>
-<div class="hb"><button class="glass round" id="setBtn" type="button" aria-label="הגדרות"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button><button class="glass round" id="fvBtn" type="button" aria-label="המועדפים שלי"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="12 3 14.8 9 21 9.7 16.4 14 17.7 20.5 12 17.2 6.3 20.5 7.6 14 3 9.7 9.2 9"></polygon></svg><span id="fvCount" class="cnt"></span></button>      <button class="glass round" id="chBtn" type="button" aria-label="בחירת ערוצים"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="13" y2="17"></line></svg><span id="chCount" class="cnt"></span></button></div>
+      <label class="hch" id="hch" hidden><span id="hchN"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9.5l5-5 5 5M7 14.5l5 5 5-5"></path></svg><select id="hchS" data-chsel aria-label="ערוץ"></select></label><!-- לשונית "היום": בורר הערוץ במקום הכותרת (dayscreen.js) -->
+<div class="hb"><button class="glass round" id="tnBtn" type="button" data-tnopen hidden aria-label="הערב שלך">🌙</button><button class="glass round" id="setBtn" type="button" aria-label="הגדרות"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button><button class="glass round" id="fvBtn" type="button" aria-label="המועדפים שלי"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="12 3 14.8 9 21 9.7 16.4 14 17.7 20.5 12 17.2 6.3 20.5 7.6 14 3 9.7 9.2 9"></polygon></svg><span id="fvCount" class="cnt"></span></button>      <button class="glass round" id="chBtn" type="button" aria-label="בחירת ערוצים"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="13" y2="17"></line></svg><span id="chCount" class="cnt"></span></button></div>
     </div>
     <div id="qwrap" hidden><input type="search" id="q" placeholder="חיפוש תוכנית בכל הלוח" aria-label="חיפוש תוכנית"><button type="button" id="qx" hidden aria-label="ניקוי החיפוש">✕</button></div>
   </header>
@@ -107,6 +108,7 @@ document.write('<link rel="stylesheet" href="css/party.css?v=' + TVG.v + '">'); 
 
 <div class="pill" id="pill" hidden role="status"></div>
 <div class="scrim" id="scrim2" hidden></div>
+<section class="sheet" id="tnw" hidden role="dialog" aria-label="הערב שלך"><div class="sheet-in" id="tnwBody"></div></section><!-- 🌙 לפני #favs בכוונה: בחירת קבוצה נפתחת מעליו -->
 <section class="sheet" id="favs" hidden aria-label="מועדפים"><div class="sheet-in" id="favBody"></div></section>
 <section class="sheet land" id="land" hidden role="dialog" aria-label="פרטי התוכנית"><div class="lnd-scroll" id="landBody"></div><div class="lnd-bar" id="landBar"></div><div class="lnd-isheet" id="lndInst" hidden></div></section>
 <section class="sheet" id="rem" hidden aria-label="תזכורת"><div class="sheet-in" id="remBody"></div></section>
@@ -121,7 +123,7 @@ document.write('<link rel="stylesheet" href="css/party.css?v=' + TVG.v + '">'); 
 <script>
 /* סדר הטעינה קבוע (כל קובץ יכול להשתמש בקודמיו). קובץ חדש = להוסיף לרשימה במקום המתאים. */
 (function () {
-  var files = TVG.list = ["core","data","reminders","ui","motion","celebrate","reminder-sheet","push","series","render-rems","render-common","render-now","render-grid","netflix","nfsearch","nfwatch","render-dial","swipe","settings","search","team","favs","render","channels","nav","sheetdrag","cardstack","largetitle","snooze","events","share","video","landing","welcome","party","update","backup","boot"];
+  var files = TVG.list = ["core","data","reminders","ui","motion","celebrate","reminder-sheet","push","series","render-rems","render-common","render-now","render-grid","netflix","nfsearch","nfwatch","render-dial","dayscreen","swipe","settings","search","team","favs","render","channels","nav","sheetdrag","cardstack","largetitle","snooze","events","share","video","landing","welcome","party","update","backup","boot"];
   for (var i = 0; i < files.length; i++) document.write('<script src="js/' + files[i] + '.js?v=' + TVG.v + '" onerror="TVG.failed.push(\'' + files[i] + '\')"><\/script>');
 })();
 </script>

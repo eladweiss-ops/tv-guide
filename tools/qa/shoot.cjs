@@ -282,6 +282,33 @@ function dsFixtureData() {
     await step("favs", async () => { await fresh(); await page.click("#fvBtn"); await page.waitForTimeout(700); await snap("07_favs"); });
     await step("search-empty", async () => { await fresh(); await page.click("#sBtn"); await page.waitForTimeout(600); await snap("08_search_open"); });
     await step("search-query", async () => { await fresh(); await page.click("#sBtn"); await page.waitForTimeout(400); await page.fill("#q", "חדשות"); await page.waitForTimeout(900); await snap("08_search_query"); });
+    // לשונית "היום" במסך אחד (dayscreen.js): בלי גלילה, הכרטיס מעל הסרגל התחתון, והתקציר תמיד במלואו – על כל התוכניות של הערוצים שנבחרו
+    await step("dial-one-screen", async () => {
+      await fresh(); await page.evaluate(() => { TVG.tab = "dial"; TVG.scrub = null; TVG.render(); }); await page.waitForTimeout(300);
+      const r = await page.evaluate(() => {
+        const o = { n: 0, bad: [] }, q = (x) => document.querySelector(x), day0 = TVG.day;
+        const fits = (nm) => { const cd = q("#dCard"), tx = cd.querySelector(".dtx"), ac = cd.querySelector(".dac"), b = cd.getBoundingClientRect(); o.n++; if (o.bad.length < 5 && (tx.scrollHeight > tx.clientHeight + 1 || cd.querySelector("[data-more]") || (ac && ac.getBoundingClientRect().bottom > b.bottom - 6) || b.bottom > q(".dock").getBoundingClientRect().top - 6)) o.bad.push(nm); };
+        o.one = document.body.classList.contains("one");
+        TVG.allDays().filter((d) => d >= day0).slice(0, 3).forEach((d) => { TVG.day = d; TVG.scrub = 0; TVG.render(); TVG.myChans().forEach((c) => { TVG.setChan(c.id); TVG.D.segs.forEach((s) => { TVG.dialSet(s.a); fits(c.name + " " + d + " " + s.p.title); }); }); });
+        o.scroll = document.documentElement.scrollHeight - innerHeight; o.ring = document.querySelectorAll("#chRing .cseg").length;
+        o.logos = Array.from(document.querySelectorAll("#chRing image")).map((e) => e.getAttribute("href"));
+        TVG.day = day0; TVG.scrub = null; TVG.render(); return o;
+      });
+      if (!r.one || r.scroll > 0) throw new Error("today screen scrolls: " + JSON.stringify(r).slice(0, 200));
+      if (r.bad.length) throw new Error("card text cut (" + r.n + " checked): " + r.bad.join(" | "));
+      if (r.ring < 3) throw new Error("channel ring: " + r.ring);
+      const miss = await page.evaluate((l) => Promise.all(l.map((u) => fetch(u).then((x) => (x.ok ? "" : u)))).then((a) => a.filter(Boolean)), r.logos); if (miss.length) throw new Error("missing logos: " + miss);
+    });
+    await step("dial-channel-ring", async () => { // הקשה על לוגו מחליפה ערוץ ונשארת על אותה שעה; הקשה על תוכנית מראה אותה, והקשה שנייה פותחת תזכורת
+      await fresh(); await page.evaluate(() => { TVG.tab = "dial"; TVG.scrub = null; TVG.render(); }); await page.waitForTimeout(300);
+      const at = async (sel, r, f) => { const b = await page.locator(sel).boundingBox(), a = f * 2 * Math.PI - Math.PI / 2; await page.touchscreen.tap(b.x + b.width / 2 * (1 + r * Math.cos(a)), b.y + b.height / 2 * (1 + r * Math.sin(a))); await page.waitForTimeout(400); };
+      const st = () => page.evaluate(() => ({ ch: TVG.chId, t: document.querySelector("#dTime").textContent, rem: !document.querySelector("#rem").hidden, ids: TVG.chRing() }));
+      const n = (await st()).ids.length; await at("#dial", 0.72, 21.75 / 24); let s = await st(); if (s.t !== "21:45" || s.rem) throw new Error("first tap: " + JSON.stringify(s));
+      const i = (s.ids.indexOf(s.ch) + 2) % n; await at("#chRing", 0.7, i / n); s = await st(); if (s.ch !== s.ids[i] || s.t !== "21:45") throw new Error("ring tap: " + JSON.stringify(s));
+      await at("#dial", 0.72, 21.75 / 24); if (!(await st()).rem) throw new Error("second tap should open the reminder"); await page.keyboard.press("Escape"); await page.waitForTimeout(400);
+      await page.locator("[data-tnopen]:visible").first().click(); await page.waitForTimeout(500); if (await page.evaluate(() => document.querySelector("#tnw").hidden)) throw new Error("tonight sheet"); await snap("09_tonight_sheet");
+      await page.keyboard.press("Escape"); await page.waitForTimeout(400); if (!(await page.evaluate(() => document.querySelector("#tnw").hidden && document.querySelector("#scrim2").hidden))) throw new Error("tonight sheet did not close");
+    });
     await step("dial-drag-day", async () => { await fresh(); const nx = await page.$("[data-day]"); if (nx) { await nx.click(); await page.waitForTimeout(600); } await snap("09_dial_day"); });
     await step("dark", async () => { await fresh(); await page.click("#setBtn"); await page.waitForTimeout(500); await page.click('[data-theme-set="dark"]'); await page.waitForTimeout(400); await page.click("[data-setclose]"); await page.waitForTimeout(500); await snap("10_dark_dial"); await page.evaluate(() => localStorage.setItem("tvg.theme", "light")); });
 

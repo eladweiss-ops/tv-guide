@@ -3,7 +3,7 @@
 (function (TVG) {
   TVG.files["render-now"] = 1;
   var esc = TVG.esc, DAYS = TVG.DAYS, hhmm = TVG.hhmm, dstr = TVG.dstr;
-  TVG.pickers = pickers;
+  TVG.pickers = pickers; TVG.pickInit = pickInit; TVG.daysHtml = daysHtml;
   TVG.stepCard = stepCard;
   TVG.vNow = vNow;
   TVG.vPick = vPick;
@@ -66,17 +66,21 @@
     return h;
   }
 
-  function pickers(now) {
+  function pickInit(now) { // ערוץ ויום ברירת מחדל
     var days = TVG.allDays(), list = TVG.chans();
     if (!TVG.day || days.indexOf(TVG.day) < 0) TVG.day = days.indexOf(dstr(now)) >= 0 ? dstr(now) : days[0];
     if (!TVG.chId || !list.some(function (c) { return c.id === TVG.chId; })) TVG.chId = list[0].id;
-    var h = '<label class="sel"><span class="lbl">ערוץ</span><select id="chSel">' + list.map(function (c) {
+  }
+  function pickers(now) {
+    pickInit(now);
+    return '<label class="sel"><span class="lbl">ערוץ</span><select id="chSel" data-chsel>' + TVG.chans().map(function (c) {
       return '<option value="' + esc(c.id) + '"' + (c.id === TVG.chId ? " selected" : "") + ">" + esc(c.name) + "</option>";
-    }).join("") + "</select></label>";
-    h += '<div class="daysw"><div class="days" role="group" aria-label="יום">' + days.map(function (d) { // daysw: רקע ומרווח; days: הגלילה (יום לא מציץ במרווח)
+    }).join("") + "</select></label>" + daysHtml(now);
+  }
+  function daysHtml(now) {
+    return '<div class="daysw"><div class="days" role="group" aria-label="יום">' + TVG.allDays().map(function (d) { // daysw: רקע ומרווח; days: הגלילה (יום לא מציץ במרווח)
       var dt = TVG.dObj(d);
       return '<button type="button" class="day' + (d < dstr(now) ? " pastd" : "") + '" data-day="' + d + '" aria-pressed="' + (d === TVG.day) + '"><span>' + (d === dstr(now) ? "היום" : DAYS[dt.getDay()]) + "</span><b>" + dt.getDate() + "." + (dt.getMonth() + 1) + "</b></button>";
     }).join("") + "</div></div>";
-    return h;
   }
 })(window.TVG);

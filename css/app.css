@@ -76,7 +76,7 @@
   .rem { margin-top: 10px; min-height: 44px; padding: 8px 14px; font-size: .9rem; }
   .rem[disabled] { opacity: .75; }
   .dcard { position: relative; }
-  /* בלשונית "היום" יש מעל השעון גם בחירת ערוץ וימים, אז הכותרת לא צמודה: אחרת היא חותכת את השעון כשגוללים אל הכרטיס. */
+  /* בלשונית "היום" הכול במסך אחד (body.one). במסך נמוך שבו יש גלילה, הכותרת לא צמודה: אחרת היא חותכת את השעון. */
   body.tab-dial header.top { position: static; }
   .rem.sm { position: absolute; top: 10px; left: 10px; margin: 0; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.15rem; line-height: 1; display: flex; align-items: center; justify-content: center; }
   .open > .more { display: block; }
@@ -138,20 +138,16 @@
   .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
 
   /* dial */
-  .dialwrap { display: flex; justify-content: center; }
-  #dial { width: 100%; max-width: min(360px, 36vh); height: auto; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border-radius: 50%; }
+  #dial, #chRing { display: block; overflow: visible; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  #dial { border-radius: 50%; }
   #dial .k-ent { fill: var(--c-ent); } #dial .k-sport { fill: var(--c-sport); } #dial .k-news { fill: var(--c-news); } #dial .k-life { fill: var(--c-life); } #dial .k-oth { fill: var(--c-oth); }
   #dial path.on { stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
   #dial text { direction: rtl; unicode-bidi: plaintext; fill: var(--ink); font-family: var(--font-body); text-anchor: middle; }
-  #dTitle { text-align: center; font: 500 16px/30px var(--font-body); color: var(--ink); white-space: nowrap; overflow: hidden; unicode-bidi: plaintext; pointer-events: none; }
   #dial .face { fill: var(--surface); }
   #dial .hand { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
   #dial .knob { fill: var(--ink); }
   #dial .nowdot { fill: var(--live); stroke: var(--surface); stroke-width: 2; }
-  .hint { text-align: center; color: var(--muted); font-size: 0.9rem; margin: -6px 0 0; }
   .dcard { cursor: default; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; color: var(--muted); }
-  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 7px; margin-inline-end: 6px; vertical-align: -2px; }
 
   html, body { overflow-x: clip; overscroll-behavior-x: none; }
   html.android body { overscroll-behavior-y: contain; }
@@ -240,7 +236,6 @@
   .rbt { border: 0; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text, var(--accent)); }
   .prog { background: var(--soft); }
   .prog i { background: var(--accent); }
-  .legend i { border-radius: 50%; }
   #dial .knob { fill: var(--surface); stroke: var(--ink); stroke-width: 4; }
   #dial path.on { stroke-width: 3; }
 
@@ -740,6 +735,48 @@
   html.android #nfcb { background: var(--nfsbg); -webkit-backdrop-filter: none; backdrop-filter: none; }
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { header.top::before, body.tab-dial #cbar, #nfcb { -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
+  /* ===== לשונית "היום" במסך אחד (js/dayscreen.js): כותרת עם בורר ערוץ, ימים, שני עיגולים, כרטיס. body.one = בלי גלילה ===== */
+  body.tab-dial #ttl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* הלשונית הדולקת אומרת "היום"; הכותרת נשארת לקוראי מסך */
+  .hch { flex: 1; min-width: 0; position: relative; height: 48px; padding: 0 18px 0 14px; border-radius: 24px; background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 1.06rem; }
+  .hch span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hch svg { flex: none; }
+  .hch select, .dmid select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
+  .hch:focus-within, .dmid:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #tnBtn { font-size: 1.25rem; }
+  .rings { display: flex; justify-content: center; align-items: center; gap: 8px; }
+  .ring { position: relative; flex: none; }
+  .dmid { position: absolute; inset: 0; margin: auto; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; white-space: nowrap; cursor: pointer; }
+  .dmid b { font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+  .dmid span { font-size: 12.5px; font-weight: 600; color: var(--accent-text, var(--accent)); } .dmid.at span { color: var(--live); }
+  /* עיגול הערוצים כהה בשתי הערכות: רוב הלוגואים מעוצבים לרקע כהה */
+  #chRing .cseg { fill: #1b1c25; } #chRing image { pointer-events: none; } #chRing text { fill: #fff; font: 700 13px var(--font-body); text-anchor: middle; direction: rtl; pointer-events: none; }
+  #chSelP { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linejoin: round; pointer-events: none; }
+  .chmid { background: #1b1c25; gap: 4px; } .dmid.chmid span { color: #fff; line-height: 1; } .chmid img { display: block; } .chmid b { display: block; max-width: 66px; font-size: 13px; line-height: 1.1; letter-spacing: 0; white-space: normal; text-align: center; overflow: hidden; }
+  :root[data-theme="dark"] #chRing .cseg { fill: #2b2d3a; } :root[data-theme="dark"] .chmid { background: #2b2d3a; }
+  #dial .face { fill: var(--surface); }
+  .dchips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dchips .ghost { min-width: 0; min-height: 44px; margin: 0; padding: 0 12px; font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.tab-dial .rings, body.tab-dial .dchips { margin: 10px 0; }
+  /* הכרטיס: טקסט (גמיש), "אחר כך" וכפתורים (גובה קבוע). --t/--d = גודל השם והתקציר, נקבעים ב-fit() */
+  .dcard { display: flex; flex-direction: column; gap: 0; padding: 14px 18px; }
+  .dcard .dtx { flex: 1 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: none; } .dcard .dtx::-webkit-scrollbar { display: none; }
+  .dcard .dln { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; font-weight: 600; line-height: 1.4; } .dcard .dln .chn { font-size: inherit; font-weight: inherit; min-width: 0; } .dcard .dln > span + span { flex: none; }
+  .dcard h2.cur { font-size: var(--t, 25px); line-height: 1.2; padding: 2px 0 4px; text-wrap: wrap; } .dcard .tl2 { display: inline-block; }
+  .dcard .dtx p { margin: 0; font-size: var(--d, 17px); line-height: 1.4; overflow-wrap: anywhere; }
+  .dcard .moreb { min-height: 44px; margin: 0; }
+  .dnx { flex: none; margin-top: 4px; border-top: 1px solid rgba(255,255,255,.32); }
+  .dnx button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: #fff; text-align: start; font-size: 16px; line-height: 1.25; }
+  .dnx b { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; } .dnx span { min-width: 0; overflow-wrap: anywhere; }
+  .dac { flex: none; display: flex; gap: 8px; padding-top: 8px; }
+  .dac .btn, .dac .ghost { flex: 1 1 auto; min-width: 0; min-height: 46px; height: 46px; margin: 0; padding: 0 12px; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .dcard .dac .ghost.ic { margin: 0; flex: none; width: 46px; padding: 0; font-size: 18px; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  body.one { height: 100vh; height: 100dvh; overflow: hidden; padding-bottom: 0; }
+  body.one .page { height: calc(100vh - 4px - env(safe-area-inset-top, 0px)); height: calc(100dvh - 4px - env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; }
+  body.one header.top { flex: none; padding-top: 4px; padding-bottom: 8px; }
+  body.one #main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 0; padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); } /* 88 = הסרגל התחתון (14 + 64) ועוד 10 */
+  body.one #main > * { flex: none; margin-top: 0; margin-bottom: 0; }
+  body.one #main > .dcard { flex: 1 1 0; min-height: 0; overflow: hidden; }
+  #tnw .tonight { margin: 0; } #tnw .sech { margin-top: 0; }
+
   /* ===== נגישות: הפחתת תנועה, הפחתת שקיפות, ניגודיות גבוהה (בסוף הקובץ בכוונה: גוברים על כל מה שלמעלה; לא נוגעים בטיפוגרפיה) ===== */
   @keyframes xfade { from { opacity: 0; } to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) {
@@ -763,7 +800,7 @@
     .scrim { background: rgba(0,0,0,.55); }
   }
   @media (prefers-contrast: more), (forced-colors: active) {
-    .sheet, .chip, .btn, .ghost, .seg button, .rbt, .round, .glass, .dock .tabs, .card, .list, .srow, .days, .day[aria-pressed="true"], select, .pin, #qwrap input, .pill, .pty-nm, .remall, .lpcustom input { outline: 1.5px solid var(--hc, CanvasText); outline-offset: -1.5px; }
+    .sheet, .chip, .btn, .ghost, .seg button, .rbt, .round, .hch, .glass, .dock .tabs, .card, .list, .srow, .days, .day[aria-pressed="true"], select, .pin, #qwrap input, .pill, .pty-nm, .remall, .lpcustom input { outline: 1.5px solid var(--hc, CanvasText); outline-offset: -1.5px; }
     .chip[aria-pressed="true"], .seg button[aria-pressed="true"], .dock .tabs button[aria-selected="true"] { outline-width: 2.5px; outline-offset: -2.5px; }
     button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   }

@@ -78,6 +78,7 @@
 
   navLayer("#sheet", function () { TVG.openSheet(false); TVG.render(); });
   navLayer("#setsheet", function () { TVG.closeFavs(); });
+  navLayer("#tnw", function () { TVG.closeFavs(); }); // 🌙 חלון "הערב שלך" (dayscreen.js)
   navLayer("#favs", function () { TVG.closeFavs(); });
   navLayer("#land", function () { if (TVG.closeLand) TVG.closeLand(); }); // דף נחיתה לתוכנית ששיתפו (landing.js). לפני #rem: תזכורת נפתחת מעליו
   navLayer("#rem", function () { TVG.closeRem(); });
@@ -126,7 +127,7 @@
     else if (pw) { if (TVG.openParty) TVG.openParty(pw, p.get("go") === "1"); } // 🍿 ערב צפייה: ?w=<id>[&go=1]
     else if (pp != null) { if (TVG.openShared) TVG.openShared(pp); }
     else if (hasQ) openQuery(q);
-    else if (p.get("tn") === "1") { TVG.day = TVG.dstr(new Date()); TVG.scrub = null; if (TVG.tab !== "dial") switchTab("dial"); else TVG.render(); window.scrollTo(0, 0); } // 🌙 הכרטיס "הערב שלך" מוצג רק כשהיום הוא היום
+    else if (p.get("tn") === "1") { TVG.day = TVG.dstr(new Date()); TVG.scrub = null; if (TVG.tab !== "dial") switchTab("dial"); else TVG.render(); window.scrollTo(0, 0); TVG.openTonight(); } // 🌙 חלון "הערב שלך"
     if (isBoot) cleanUrl(URL_PARAMS);
   }
   function afterBoot() {

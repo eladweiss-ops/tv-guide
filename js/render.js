@@ -18,7 +18,8 @@
       if (nx) { var mm = Math.max(1, Math.round((nx.ts - nowMs) / 60000)); isl = '<button type="button" class="island" data-jump="' + esc(nx.k) + '"><span>⏰ ' + esc(nx.title) + "</span><b>" + (mm < 60 ? "בעוד " + mm + " דק׳" : "ב-" + hhmm(new Date(nx.ts))) + "</b></button>"; }
     }
     $("#main").innerHTML = isl + (nf ? "" : note) + chips + body;
-    document.body.classList.toggle("tab-dial", TVG.tab === "dial" && !nf && !picking && !searching && !srchOpen);
+    var onDay = TVG.tab === "dial" && !nf && !picking && !searching && !srchOpen;
+    document.body.classList.toggle("tab-dial", onDay); document.body.classList.toggle("one", onDay && TVG.dayOne()); $("#hch").hidden = !onDay; if (!onDay) $("#tnBtn").hidden = true;
     if (TVG.swipeArm) TVG.swipeArm((TVG.tab === "dial" || TVG.tab === "grid" || TVG.tab === "now") && !nf && !picking && !searching && !srchOpen); // החלקה בין ימים (swipe.js)
     $("#tabNf").setAttribute("aria-selected", String(!!nf));
     $("#chCount").textContent = ""; // מספר הערוצים הוא לא התראה - לא מציגים
@@ -39,6 +40,7 @@
     TVG.scrollNext = false;
     TVG.updToNow();
     if (nf && !searching && TVG.nfAfterRender) TVG.nfAfterRender(); // שורות נטפליקס מתחת לקפל נבנות בגלילה (netflix.js)
-    if (TVG.D && TVG.tab === "dial" && !nf && !picking && !searching && !srchOpen && $("#dial")) TVG.updateDial(TVG.dialT());
+    if (onDay) { TVG.dayLayout(); TVG.updateDial(TVG.dialT()); } // dayscreen.js: מחלק את הגובה ומצייר
+    TVG.tonightRefresh();
   }
 })(window.TVG);

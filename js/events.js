@@ -2,7 +2,7 @@
    חלק ממרחב השמות TVG (ראו index.html). נטען אחרי: core, data, reminders, ui, reminder-sheet, push, render-rems, render-common, render-now, render-grid, netflix, render-dial, swipe, settings, search, favs, render, channels. */
 (function (TVG) {
   TVG.files["events"] = 1;
-  var $ = TVG.$, dstr = TVG.dstr, sel = TVG.sel, SCR = TVG.SCR, FAV = TVG.FAV, CAL_API = TVG.CAL_API, CX = TVG.CX, RO = TVG.RO;
+  var $ = TVG.$, dstr = TVG.dstr, sel = TVG.sel, SCR = TVG.SCR, FAV = TVG.FAV, CAL_API = TVG.CAL_API;
 
   // מוסיף ערוץ לערוצים שלי, עם ביטול (מהקפיצה לתוכנית בערוץ שלא נבחר, ומ"לא בערוצים שלך" ב"הערב שלך")
   function addCh(id) {
@@ -13,7 +13,8 @@
   }
   document.addEventListener("click", function (e) {
     var t = e.target;
-    if (t.closest("#dial")) return; // הקשה על השעון מטופלת ב-pointerup
+    if (t.closest("#dial,#chRing")) return; // הקשה על העיגולים מטופלת ב-pointerup
+    var tno = t.closest("[data-tnopen]"); if (tno) { TVG.openTonight(tno.getAttribute("data-tnopen") === "team"); return; } // 🌙 / ⚽ (dayscreen.js)
     var st = t.closest("[data-step]"); if (st) { var sp = st.getAttribute("data-step").split("|"); TVG.stepCard(sp[1], +sp[0]); return; }
     if (t.closest("#sBtn")) { TVG.setSearch($("#qwrap").hidden); return; }
     var rm = t.closest("[data-rem]");
@@ -106,7 +107,7 @@
     if (jp) {
       if (TVG.q.trim()) TVG.addRecent(TVG.qExact || TVG.q, !!TVG.qExact);
       var jr = TVG.findProg(jp.getAttribute("data-jump"));
-      if (jr) { if (!TVG.chans().some(function (c) { return c.id === jr.id; })) { TVG.gen = "all"; addCh(jr.id); } TVG.setSearch(false); TVG.chId = jr.id; TVG.day = dstr(jr.p.s); TVG.scrub = Math.round((jr.p.s - TVG.dObj(TVG.day)) / 60000); TVG.tab = "dial"; TVG.store("tvg.tab", "dial"); TVG.render(); window.scrollTo({ top: 0, behavior: TVG.reducedMotion() ? "auto" : "smooth" }); }
+      if (jr) { if (!TVG.chans().some(function (c) { return c.id === jr.id; })) { TVG.gen = "all"; addCh(jr.id); } TVG.setSearch(false); TVG.closeFavs(); TVG.chId = jr.id; TVG.day = dstr(jr.p.s); TVG.scrub = Math.round((jr.p.s - TVG.dObj(TVG.day)) / 60000); TVG.tab = "dial"; TVG.store("tvg.tab", "dial"); TVG.render(); window.scrollTo({ top: 0, behavior: TVG.reducedMotion() ? "auto" : "smooth" }); }
       return;
     }
     if (t.closest("[data-install]")) { TVG.install(); return; }
@@ -139,7 +140,7 @@
       TVG.visible().forEach(function (c) { if (ac.getAttribute("data-act") === "all") sel.add(c.id); else sel.delete(c.id); });
       TVG.saveSel(); TVG.buildSheet(); return;
     }
-    if (t.closest("[data-dnow]")) { TVG.scrub = null; TVG.updateDial(TVG.dialT()); return; }
+    if (t.closest("[data-dnow]")) { TVG.scrub = null; if (TVG.day !== dstr(new Date()) && TVG.allDays().indexOf(dstr(new Date())) >= 0) { TVG.day = dstr(new Date()); TVG.render(); } else TVG.updateDial(TVG.dialT()); return; }
     var mb = t.closest("[data-more]"); if (mb) { var pp = mb.previousElementSibling; if (pp) { pp.classList.toggle("full"); mb.textContent = pp.classList.contains("full") ? (mb.getAttribute("data-l") ? "צמצם" : "פחות") : (mb.getAttribute("data-l") ? "הרחב…" : "עוד…"); } return; }
     var sy = t.closest("[data-syn]");
     if (sy) { var bx = document.querySelector('[data-synbox="' + sy.getAttribute("data-syn").replace(/"/g, '\\"') + '"]'); if (bx) { bx.hidden = !bx.hidden; sy.setAttribute("aria-expanded", String(!bx.hidden)); sy.textContent = bx.hidden ? "תקציר" : "סגור"; } return; }
@@ -148,26 +149,33 @@
     if (t.closest("#chBtn") || t.closest("[data-open]")) { TVG.openSheet(true); return; }
     if (t.closest("#done") || t.closest("#scrim")) { TVG.openSheet(false); TVG.render(); return; }
   });
-  // רק נגיעה על הטבעת עצמה מסובבת את השעון. נגיעה מחוץ לה (השוליים, מספרי השעות) גוללת את המסך כרגיל.
+  // רק נגיעה בתוך העיגול מזיזה אותו. הפינות שסביבו לא מגיבות.
   function inRing(pt) {
     var d = $("#dial"); if (!d) return false;
     var r = d.getBoundingClientRect(), dx = pt.clientX - (r.left + r.width / 2), dy = pt.clientY - (r.top + r.height / 2);
-    return Math.sqrt(dx * dx + dy * dy) <= (r.width / 2) * (RO + 14) / CX;
+    return Math.sqrt(dx * dx + dy * dy) <= (r.width / 2) * 1.03;
   }
   document.addEventListener("touchstart", function (e) {
-    if (e.touches.length === 1 && e.target.closest && e.target.closest("#dial") && inRing(e.touches[0])) e.preventDefault();
+    if (e.touches.length === 1 && e.target.closest && ((e.target.closest("#dial") && inRing(e.touches[0])) || (e.target.closest("#chRing") && chHit(e.touches[0])))) e.preventDefault();
   }, { passive: false });
+  // עיגול הערוצים: הקשה או גרירה בוחרות ערוץ, ונשארים על אותה שעה
+  function chHit(pt) { var h = TVG.chAt(pt); return h && h.r <= 1.03 ? h : null; }
+  function chPick(e) { var h = TVG.chAt(e); if (!h || h.id === TVG.chId) return; TVG.setChan(h.id); if (navigator.vibrate) { try { navigator.vibrate(8); } catch (x) {} } }
   document.addEventListener("pointerdown", function (e) {
+    var cr = e.target.closest && e.target.closest("#chRing");
+    if (cr && chHit(e)) { TVG.chDrag = true; try { cr.setPointerCapture(e.pointerId); } catch (x) {} chPick(e); e.preventDefault(); return; }
     var d = e.target.closest && e.target.closest("#dial"); if (!d || !inRing(e)) return;
+    TVG.tapIdx = TVG.lastIdx;
     TVG.dragging = true; TVG.tapAt = { x: e.clientX, y: e.clientY }; TVG.tapPending = false; try { d.setPointerCapture(e.pointerId); } catch (x) {}
     TVG.dialSet(TVG.dialMin(e)); e.preventDefault();
   });
-  document.addEventListener("pointermove", function (e) { if (TVG.dragging && $("#dial")) TVG.dialSet(TVG.dialMin(e)); });
-  function endDrag() { TVG.dragging = false; TVG.tapAt = null; }
+  document.addEventListener("pointermove", function (e) { if (TVG.chDrag) { chPick(e); return; } if (TVG.dragging && $("#dial")) TVG.dialSet(TVG.dialMin(e)); });
+  function endDrag() { TVG.dragging = false; TVG.tapAt = null; TVG.chDrag = false; }
   document.addEventListener("pointerup", function (e) {
+    if (TVG.chDrag) { TVG.chUsed(TVG.chId); endDrag(); return; }
     var tap = TVG.dragging && TVG.tapAt && Math.abs(e.clientX - TVG.tapAt.x) < 8 && Math.abs(e.clientY - TVG.tapAt.y) < 8;
     endDrag(); TVG.tapPending = false;
-    if (tap) TVG.tapDial();
+    if (tap && TVG.tapIdx === TVG.lastIdx) TVG.tapDial(); // הקשה ראשונה מראה את התוכנית, הקשה על התוכנית שכבר מוצגת פותחת תזכורת
   });
   document.addEventListener("pointercancel", endDrag);
   document.addEventListener("keydown", function (e) {
@@ -185,7 +193,7 @@
       if (t.value === "custom") { var bx = $("[data-lpbox]"); if (bx) { bx.hidden = false; var ip = $("[data-lpdt]"); if (ip) try { ip.focus(); if (ip.showPicker) ip.showPicker(); } catch (er) {} } return; }
       if (t.value !== "") TVG.setLead(+t.value); return;
     }
-    if (t.id === "chSel") { TVG.chId = t.value; TVG.scrub = null; TVG.scrollNext = true; TVG.render(); return; }
+    if (t.hasAttribute && t.hasAttribute("data-chsel")) { TVG.chId = t.value; if (TVG.tab === "dial") TVG.chUsed(t.value); TVG.scrub = null; TVG.scrollNext = true; TVG.render(); return; }
     var id = t.getAttribute && t.getAttribute("data-opt");
     if (!id) return;
     if (t.checked) { sel.add(id); var c0 = TVG.G.channels.filter(function (c) { return c.id === id; })[0]; if (c0) TVG.G.channels.forEach(function (o) { if (o.id !== id && TVG.normKey(o.name) === TVG.normKey(c0.name)) sel.delete(o.id); }); } else sel.delete(id);

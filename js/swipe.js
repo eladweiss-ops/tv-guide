@@ -13,11 +13,11 @@
     var days = TVG.allDays(), i = days.indexOf(TVG.day), n = i + dir;
     if (n < 0 || n >= days.length) { TVG.pill("אין עוד ימים", 1000); return; }
     TVG.day = days[n]; TVG.scrub = null; TVG.scrollNext = TVG.tab === "grid"; TVG.render();
-    var w = $(".dialwrap") || $(".list"); if (w) w.classList.add(dir > 0 ? "from-l" : "from-r");
+    var w = wrapEl(); if (w) w.classList.add(dir > 0 ? "from-l" : "from-r");
     TVG.pill(TVG.dayLabel(TVG.day), 1100);
   }
   function hasDay(dir) { var days = TVG.allDays(), n = days.indexOf(TVG.day) + dir; return n >= 0 && n < days.length; }
-  function wrapEl() { return $(".dialwrap") || $(".list"); }
+  function wrapEl() { return $("#dCard") || $(".list"); } // בלשונית "היום" הכרטיס עוקב אחרי האצבע
   function W() { return window.innerWidth || 375; }
   function paint(el, x, edge) { // x = הזזה; הדעיכה רק במעבר ליום חדש (לא בגומי בקצה)
     if (!el) return;
@@ -32,7 +32,7 @@
     if (an) { // אוחזים באמצע אנימציה: חזרה - ממשיכים מהמקום החי; יציאה - מסיימים את המעבר מיד
       if (an.commit) { var dr = an.dir; stopAn(); stepDay(dr); } else { held = { el: an.el, x: an.x }; stopAn(); }
     }
-    if ((TVG.tab !== "dial" && TVG.tab !== "grid" && TVG.tab !== "now") || TVG.q.trim() || e.touches.length !== 1 || e.target.closest("#dial,.sheet,select,.days")) { sw = null; if (held) clearEl(held.el); return; }
+    if ((TVG.tab !== "dial" && TVG.tab !== "grid" && TVG.tab !== "now") || TVG.q.trim() || e.touches.length !== 1 || e.target.closest("#rings,.sheet,select,.days")) { sw = null; if (held) clearEl(held.el); return; }
     var t = e.touches[0], cd = TVG.tab === "now" ? e.target.closest("[data-cid]") : null;
     if (TVG.tab === "now" && !cd) { sw = null; if (held) clearEl(held.el); return; }
     sw = { sx: t.clientX, sy: t.clientY, dx: 0, x: 0, lock: null, card: cd, el: held ? held.el : null, base: held ? held.x : 0, ox: 0, s: [{ t: performance.now(), p: t.clientX }], hint: "" };

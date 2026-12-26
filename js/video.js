@@ -54,7 +54,7 @@
       Array.prototype.forEach.call(document.querySelectorAll("[data-vidq]"), function (a) {
         if (a.getAttribute("data-vidq") !== q) return;
         a.removeAttribute("data-vidq");
-        if (C[q].yt) { a.href = ytWatch(C[q].yt); a.textContent = "▶ טריילר"; }
+        if (C[q].yt) { a.href = ytWatch(C[q].yt); if (a.classList.contains("ic")) { a.textContent = "▶"; a.setAttribute("aria-label", "טריילר"); } else a.textContent = "▶ טריילר"; } // ic: סמל בלבד (dayscreen.js)
       });
     }).catch(function () { delete pend[q]; });
   }

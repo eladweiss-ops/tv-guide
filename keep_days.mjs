@@ -5,6 +5,8 @@
 //
 // מה נשאר: רק תוכניות מהיום והלאה, רק בערוצים שניסינו לשלוף מוואלה, ורק בתוך חור של 6 שעות ומעלה בלוח החדש
 // שבו ללוח הקודם יש 3 תוכניות ומעלה. לכן אין כפילויות, ויום שנשמר נעלם מעצמו כשהוא עובר.
+// תוכניות של הלילה שכבר שודרו לפני הבנייה (kept/carried לא סופרים אותן): אתר כאן פותח כל יום רק ב-02:00–02:30, ולכן אחרי חצות
+// מגיע תמיד מהלוח הקודם. מ-3 תוכניות ומעלה זה נרשם ככישלון, אף שהלוח מהבנייה והלאה מלא וטרי (24, 25 ו-27.12.2026). הן נשארות בלוח עם k:1.
 // נרשם ב-guide.json: k:1 על כל תוכנית שנשמרה (retry.mjs מחליף רק אותן) · kept = {ערוץ: {יום: כמה תוכניות נשמרו}} · carried = ערוצים שנכשלו בוואלה והיום/מחר שלהם מהלוח הקודם (לניטור)
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -12,6 +14,7 @@ export const GAP_MIN = 360, MIN_IN_GAP = 3, MIN_CHANNEL = 5;
 const toMin = (s) => Date.parse(s + ":00Z") / 60000;
 const key = (x) => String(x).replace(/\d{4}\/\d{2}|\d{1,2}\.\d{1,2}/g, "").replace(/[^\p{L}\p{N}]/gu, "");
 const same = (a, b) => { a = key(a); b = key(b); return !!a && !!b && (a.includes(b) || b.includes(a)); };
+export const ilNow = (now = new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now).replace(" ", "T");
 export const ilToday = (now = new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jerusalem" }).format(now);
 const nextDay = (d) => new Date(Date.parse(d + "T12:00:00Z") + 864e5).toISOString().slice(0, 10);
 
@@ -33,9 +36,16 @@ export function pickKept(fresh, prev, today) {
   return [...gaps.values()].filter((l) => l.length >= MIN_IN_GAP).flat();
 }
 
+// כל מה שנשמר ביום הזה כבר שודר, ותוך פחות מ-6 שעות אחריו מתחיל הלוח הטרי: אין מה לנסות שוב ואין על מה להתריע
+const airedOnly = (list, fresh, nowIl) => {
+  const last = list[list.length - 1].start;
+  return last < nowIl && fresh.some((p) => p.start > last && toMin(p.start) - toMin(last) < GAP_MIN);
+};
+
+// nowIl = שעת הבנייה בישראל, "YYYY-MM-DDTHH:MM" (ברירת המחדל, תחילת היום: כלום עוד לא שודר).
 // prev: {tried:[id], failed:[id], channels, programs}. משנה את guide במקום, מחזיר {id: {day: n}}
-export function keepDays(guide, prev, today = ilToday()) {
-  const tried = new Set(prev.tried.map(String)), kept = {};
+export function keepDays(guide, prev, today = ilToday(), nowIl = today + "T00:00") {
+  const tried = new Set(prev.tried.map(String)), kept = {}, touched = new Set();
   const group = (list) => { const m = new Map(); for (const p of list) { const k = String(p.ch); if (!m.has(k)) m.set(k, []); m.get(k).push(p); } return m; };
   const now = group(guide.programs), old = group(prev.programs), add = [];
   for (const c of prev.channels) {
@@ -44,12 +54,13 @@ export function keepDays(guide, prev, today = ilToday()) {
     const fresh = now.get(id) || [], keep = pickKept(fresh, old.get(id) || [], today);
     if (!keep.length || fresh.length + keep.length < MIN_CHANNEL) continue;
     if (!guide.channels.some((x) => String(x.id) === id)) guide.channels.push({ id: c.id, name: c.name, prov: c.prov || "" });
-    kept[id] = {};
-    for (const p of keep) { const d = p.start.slice(0, 10); kept[id][d] = (kept[id][d] || 0) + 1; add.push({ ...p, k: 1 }); }
+    touched.add(id);
+    for (const p of keep) add.push({ ...p, k: 1 });
+    for (const [d, list] of group(keep.map((p) => ({ ...p, ch: p.start.slice(0, 10) })))) if (!airedOnly(list, fresh, nowIl)) (kept[id] = kept[id] || {})[d] = list.length;
   }
   if (add.length) {
     // כל תוכניות הערוץ יחד ולפי הזמן, במקום שבו הערוץ מופיע בקובץ
-    const ids = new Set(Object.keys(kept)), merged = group([...guide.programs.filter((p) => ids.has(String(p.ch))), ...add]);
+    const ids = touched, merged = group([...guide.programs.filter((p) => ids.has(String(p.ch))), ...add]);
     guide.programs = guide.programs.filter((p) => !ids.has(String(p.ch)));
     for (const l of merged.values()) guide.programs.push(...l.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0)));
   }
@@ -66,7 +77,7 @@ export function keepDays(guide, prev, today = ilToday()) {
 async function main() {
   const guide = JSON.parse(await readFile("guide.json", "utf8"));
   const prev = JSON.parse(await readFile(process.argv[2] || "guide-prev.json", "utf8"));
-  const kept = keepDays(guide, prev);
+  const nowIl = ilNow(), kept = keepDays(guide, prev, nowIl.slice(0, 10), nowIl);
   for (const [id, days] of Object.entries(kept)) console.log(`נשמר מהלוח הקודם: ${id} ${(guide.channels.find((c) => String(c.id) === id) || {}).name}: ${Object.entries(days).map(([d, n]) => d + " (" + n + ")").join(", ")}`);
   console.log(`keep_days: ${Object.keys(kept).length} ערוצים, נכשלו לגמרי בוואלה: ${(prev.failed || []).join(",") || "-"}, מוצגים היום/מחר מהלוח הקודם: ${(guide.carried || []).join(",") || "-"}`);
   await writeFile("guide.json", JSON.stringify(guide));

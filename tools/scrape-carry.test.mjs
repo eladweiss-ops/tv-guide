@@ -66,6 +66,26 @@ test("ערוץ שנכשל בוואלה ואתר הערוץ מילא אותו: ה
   assert.deepEqual(Object.keys(g.kept["520"]), [day(3)]); // רק היום שהאתר עוד לא פרסם
 });
 
+// כאן 11, 27.12: וואלה ריק, ואתר כאן פותח את היום ב-02:33. 00:07–01:45 נשארו מהלוח הקודם, והבנייה ב-04:24
+const night = [["00:07", "זהו זה"], ["00:50", "הולמס 1"], ["01:45", "הולמס 2"]].map(([t, title]) => ({ ch: "520", start: T + "T" + t, title }));
+const site = (from) => [...full("520", 0, "אתר").filter((p) => p.start >= T + "T" + from), ...full("520", 1, "אתר"), ...full("520", 2, "אתר")];
+
+test("רק תוכניות הלילה שכבר שודרו נשמרו: נשארות בלוח, בלי kept ובלי carried", () => {
+  const g = { channels: CH.slice(), programs: site("02:30") };
+  assert.deepEqual(keepDays(g, prev(night, { failed: ["520"] }), T, T + "T04:24"), {});
+  assert.equal(g.kept, undefined); assert.equal(g.carried, undefined);
+  assert.equal(g.programs.filter((p) => p.k).length, 3);
+  const s = g.programs.map((p) => p.start); assert.deepEqual(s, s.slice().sort()); assert.equal(new Set(s).size, s.length);
+});
+
+test("חוסר אמיתי עדיין נרשם: משהו מהקודם עוד לא שודר, או שהלוח הטרי מתחיל רק שעות אחר כך", () => {
+  const mark = (programs, old, now) => { const g = { channels: CH.slice(), programs }; keepDays(g, prev(old, { failed: ["520"] }), T, T + "T" + now); return [g.kept, g.carried]; };
+  assert.deepEqual(mark(site("02:30"), night, "01:30"), [{ 520: { [T]: 3 } }, ["520"]]);              // 01:45 עוד לפנינו
+  assert.deepEqual(mark(site("14:00"), full("520", 0), "04:24"), [{ 520: { [T]: 7 } }, ["520"]]);      // הבוקר חסר
+  assert.deepEqual(mark(site("14:00"), night, "04:24"), [{ 520: { [T]: 3 } }, ["520"]]);               // אחרי 01:45 אין כלום עד 14:00
+  assert.deepEqual(mark([], full("520", 0).concat(full("520", 1)), "04:24"), [{ 520: { [T]: 12, [day(1)]: 12 } }, ["520"]]); // הכול מהקודם
+});
+
 test("ערוצים שלא ניסינו לשלוף מוואלה (שלבי העשרה) – לא נוגעים", () => {
   const g = { channels: [], programs: [] };
   assert.deepEqual(keepDays(g, { tried: ["520"], failed: [], channels: [{ id: "x14", name: "ערוץ 14" }], programs: full("x14", 0) }, T), {});

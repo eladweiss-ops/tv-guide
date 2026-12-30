@@ -58,19 +58,19 @@
     h += '<label class="lpsel' + (inMore || custom ? " on" : "") + '"><select data-lpsel aria-label="עוד אפשרויות">' +
       '<option value=""' + (!inMore && !custom ? " selected" : "") + ">עוד</option>" +
       more.map(function (m) { return '<option value="' + m + '"' + (cur === m ? " selected" : "") + ">" + shortLead(m) + "</option>"; }).join("") +
-      (allowCustom ? '<option value="custom"' + (custom ? " selected" : "") + ">🕒 אחר…</option>" : "") + "</select></label></div>";
+      (allowCustom ? '<option value="custom"' + (custom ? " selected" : "") + ">אחר…</option>" : "") + "</select></label></div>";
     if (allowCustom) {
       var now = new Date(Date.now() + 60000), max = new Date(ts - 60000), val = new Date(ts - (cur || 0) * 60000);
       if (val > max) val = max; if (val < now) val = now;
       h += '<div class="lpcustom" data-lpbox' + (custom ? "" : " hidden") + '><input type="datetime-local" data-lpdt min="' + localVal(now) + '" max="' + localVal(max) + '" value="' + localVal(val) + '" aria-label="מועד ההתראה">' +
         '<button type="button" class="btn sm" data-lpset>קביעה</button></div>';
     }
-    if (TVG.calMode === "sub" && !TVG.pushOn && ts - Date.now() < 25 * 60000) h += '<p class="credit">⚠️ היומן המנוי מתעדכן בערך כל רבע שעה, אז התראה לתוכנית שמתחילה בקרוב עלולה להגיע באיחור.</p>';
+    if (TVG.calMode === "sub" && !TVG.pushOn && ts - Date.now() < 25 * 60000) h += '<p class="credit"><i class="i i-warn"></i> היומן המנוי מתעדכן בערך כל רבע שעה, אז התראה לתוכנית שמתחילה בקרוב עלולה להגיע באיחור.</p>';
     if (cur > 0) { // "וגם בתחילת השידור" (snooze.js מטפל בהקשה): נשמר ברשומה כ-dbl
       var dbl = TVG.LP ? TVG.REMS.some(function (x) { return TVG.LP.keys.indexOf(x.k) >= 0 && x.dbl; }) : !!(TVG.rem && TVG.rem.dbl);
-      h += '<div class="chips lp"><button type="button" class="chip" data-dbl aria-pressed="' + dbl + '">🔔 וגם בתחילת השידור</button></div>';
+      h += '<div class="chips lp"><button type="button" class="chip" data-dbl aria-pressed="' + dbl + '"><i class="i i-bell"></i> וגם בתחילת השידור</button></div>';
     }
-    h += '<p class="credit lpnow">⏰ ההתראה: ' + esc(leadTxt(cur, ts)) + " · " + (function () { var a = new Date(ts - cur * 60000); return TVG.dayLabel(dstr(a)) + " " + hhmm(a); })() + "</p>";
+    h += '<p class="credit lpnow"><i class="i i-alarm"></i> ההתראה: ' + esc(leadTxt(cur, ts)) + " · " + (function () { var a = new Date(ts - cur * 60000); return TVG.dayLabel(dstr(a)) + " " + hhmm(a); })() + "</p>";
     return h;
   }
   function setLead(m) {
@@ -99,22 +99,30 @@
       (TVG.srv() ? '<p class="credit">השינוי יגיע ליומן "לוח שידורים" בעדכון הבא שלו.</p>' : "");
     $("#rem").hidden = false; $("#scrim2").hidden = false;
   }
+  // ---- תפריט של תוכנית: כותרת עם סגירה, תזכורת, ואריחים לשאר הפעולות (מעקב, שיתוף, וידאו, ערב צפייה). העיצוב: .mhd/.mrem/.tiles ב-app.css ----
+  function menuHead(r) {
+    return '<div class="mhd"><div><h2>' + TVG.ttlHtml(r.p) + '</h2><div class="meta"><span>' + esc(TVG.chName(r.id)) + "</span><span>" + TVG.dayLabel(dstr(r.p.s)) + "</span><span>" + hhmm(r.p.s) + "</span></div></div>" +
+      '<button type="button" class="mx" data-remclose aria-label="סגירה"><i class="i i-x"></i></button></div>';
+  }
+  function menuTiles(p, id) {
+    return '<div class="tiles">' + (TVG.folOpt ? TVG.folOpt(p, id) : "") + TVG.shareTile(p, id) + (TVG.vidBtn ? TVG.vidBtn(p, id, true) : "") + (TVG.partyBtn ? TVG.partyBtn(p, id) : "") + "</div>";
+  }
   function openRem(r) {
     TVG.rem = r; TVG.LP = null;
     if (r.lead == null) r.lead = fitLead(r.p.s.getTime(), TVG.lead);
-    var ex = TVG.hasRem(TVG.remKey(r.id, r.p.s));
+    var ex = TVG.hasRem(TVG.remKey(r.id, r.p.s)), srv = TVG.srv();
     if (ex) {
-      $("#remBody").innerHTML = "<h2>" + TVG.ttlHtml(r.p) + '</h2><div class="meta"><span>' + esc(TVG.chName(r.id)) + "</span><span>" + TVG.dayLabel(dstr(r.p.s)) + "</span><span>" + hhmm(r.p.s) + "</span></div>" +
-        '<p class="remnote">✓ כבר יש תזכורת ביומן לתוכנית הזו, ' + esc(leadTxt(ex.lead, ex.ts)) + (ex.dbl ? " וגם בתחילת השידור" : "") + ".</p>" +
-        (TVG.srv() ? '<button type="button" class="ghost" data-ledit="' + esc(ex.k) + '">🔔 שינוי מועד ההתראה</button>' : "") +
-        '<button type="button" class="btn" data-remcancel="' + esc(ex.k) + '">ביטול התזכורת</button>' + (TVG.folOpt ? TVG.folOpt(r.p, r.id) : "") + TVG.shareBtn(r.p, r.id) + (TVG.partyBtn ? TVG.partyBtn(r.p, r.id) : "") /* 🍿 ערב צפייה */ + '<button type="button" class="ghost" data-remclose>סגירה</button>' +
-        '<p class="credit">' + (TVG.srv() ? "הביטול ימחק את האירוע מיומן \"לוח שידורים\" בעדכון הבא שלו." : TVG.isAndroid ? "הביטול מוריד את התזכורת מהרשימה. אם האירוע נוסף ל-Google Calendar, מוחקים אותו שם." : "הביטול מוריד את התזכורת מהרשימה ופותח ביומן קובץ ביטול. אם האירוע עדיין מופיע ביומן, מוחקים אותו שם.") + "</p>";
+      var at = new Date(ex.ts - ex.lead * 60000);
+      $("#remBody").innerHTML = menuHead(r) +
+        '<div class="mrem"><div class="mrs"><i class="i i-bellr"></i><div><b>תזכורת ' + esc(leadTxt(ex.lead, ex.ts)) + (ex.dbl ? " וגם בתחילת השידור" : "") + "</b><small>" + TVG.dayLabel(dstr(at)) + " ב-" + hhmm(at) + "</small></div></div>" +
+        '<div class="mrb">' + (srv ? '<button type="button" class="btn" data-ledit="' + esc(ex.k) + '">שינוי מועד</button>' : "") +
+        '<button type="button" class="ghost" data-remcancel="' + esc(ex.k) + '">ביטול התזכורת</button></div></div>' + menuTiles(r.p, r.id) +
+        '<p class="credit">' + (srv ? "הביטול ימחק את האירוע מיומן \"לוח שידורים\" בעדכון הבא שלו." : TVG.isAndroid ? "הביטול מוריד את התזכורת מהרשימה. אם האירוע נוסף ל-Google Calendar, מוחקים אותו שם." : "הביטול מוריד את התזכורת מהרשימה ופותח ביומן קובץ ביטול. אם האירוע עדיין מופיע ביומן, מוחקים אותו שם.") + "</p>";
       $("#rem").hidden = false; $("#scrim2").hidden = false; return;
     }
-    $("#remBody").innerHTML = "<h2>" + TVG.ttlHtml(r.p) + '</h2><div class="meta"><span>' + esc(TVG.chName(r.id)) + "</span><span>" + TVG.dayLabel(dstr(r.p.s)) + "</span><span>" + hhmm(r.p.s) + "</span></div>" +
-      leadPicker(r.p.s.getTime(), r.lead, true) +
-      '<button type="button" class="btn" data-ics>' + (TVG.pushOn ? "⏰ הוספת תזכורת" : TVG.isAndroid ? "📅 הוספה ליומן Google" : "הוספה ליומן עם תזכורת") + '</button>' + (TVG.folOpt ? TVG.folOpt(r.p, r.id) : "") + TVG.shareBtn(r.p, r.id) + (TVG.partyBtn ? TVG.partyBtn(r.p, r.id) : "") /* 🍿 ערב צפייה */ + '<button type="button" class="ghost" data-remclose>סגירה</button>' +
-      (TVG.srv() ? "" : TVG.isAndroid ? '<p class="credit">ייפתח יומן Google עם האירוע מוכן לשמירה. ההתראה שם לפי ברירת המחדל של היומן, לא בדיוק למועד שבחרת.</p>' : '<p class="credit">הקובץ נפתח ביומן של הטלפון, וההתראה תופיע בזמן שבחרת.</p>');
+    $("#remBody").innerHTML = menuHead(r) + leadPicker(r.p.s.getTime(), r.lead, true) +
+      '<button type="button" class="btn" data-ics>' + (TVG.pushOn ? "<i class='i i-bell'></i> הוספת תזכורת" : TVG.isAndroid ? "<i class='i i-cal'></i> הוספה ליומן Google" : "<i class='i i-cal'></i> הוספה ליומן עם תזכורת") + "</button>" + menuTiles(r.p, r.id) +
+      (srv ? "" : TVG.isAndroid ? '<p class="credit">ייפתח יומן Google עם האירוע מוכן לשמירה. ההתראה שם לפי ברירת המחדל של היומן, לא בדיוק למועד שבחרת.</p>' : '<p class="credit">הקובץ נפתח ביומן של הטלפון, וההתראה תופיע בזמן שבחרת.</p>');
     $("#rem").hidden = false; $("#scrim2").hidden = false;
   }
   function closeRem() { $("#rem").hidden = true; $("#rem").classList.remove("over"); $("#scrim2").hidden = !$("#land").hidden || !$("#nflist").hidden || !$("#nfsheet").hidden || !$("#tnw").hidden ? false : true; TVG.rem = null; TVG.LP = null; } // 💌 מעל דף תוכן: הרקע המוחשך נשאר לדף
@@ -164,15 +172,15 @@
     if (TVG.isAndroid) { // באנדרואיד אין יומן מנוי: התראות פוש קודם, Google Calendar כגיבוי
       $("#remBody").innerHTML = TVG.canPush && !TVG.pushOn ?
         '<h2>איך להזכיר לך?</h2><p class="remnote">הכי פשוט ומדויק: התראה שקופצת בטלפון בזמן שבחרת, גם כשהאפליקציה סגורה.</p>' +
-        '<button type="button" class="btn" data-pushon>🔔 התראות לטלפון (מומלץ)</button><button type="button" class="ghost" data-calics>📅 הוספה ליומן Google</button>' +
+        '<button type="button" class="btn" data-pushon><i class="i i-bell"></i> התראות לטלפון (מומלץ)</button><button type="button" class="ghost" data-calics><i class="i i-cal"></i> הוספה ליומן Google</button>' +
         '<p class="credit">ביומן ההתראה תהיה לפי ברירת המחדל שלו, לא בדיוק לזמן שבחרת.</p>' :
         '<h2>להוסיף ליומן Google?</h2><p class="remnote">ייפתח היומן עם האירוע מוכן לשמירה. ההתראה שם לפי ברירת המחדל של היומן, לא בדיוק לזמן שבחרת.</p>' +
-        '<button type="button" class="btn" data-calics>📅 הוספה ליומן Google</button><button type="button" class="ghost" data-remclose>סגירה</button>';
+        '<button type="button" class="btn" data-calics><i class="i i-cal"></i> הוספה ליומן Google</button><button type="button" class="ghost" data-remclose>סגירה</button>';
       $("#rem").hidden = false; $("#scrim2").hidden = false; return;
     }
     if (TVG.canPush && !TVG.pushOn) {
       $("#remBody").innerHTML = '<h2>איך להזכיר לך?</h2><p class="remnote">הכי פשוט ומדויק: התראה שקופצת בטלפון בזמן שבחרת, גם כשהאפליקציה סגורה.</p>' +
-        '<button type="button" class="btn" data-pushon>🔔 התראות לטלפון (מומלץ)</button><button type="button" class="ghost" data-calsetup>📅 דרך יומן "לוח שידורים"</button><button type="button" class="ghost" data-calics>להוסיף ליומן הרגיל שלי</button>';
+        '<button type="button" class="btn" data-pushon><i class="i i-bell"></i> התראות לטלפון (מומלץ)</button><button type="button" class="ghost" data-calsetup><i class="i i-cal"></i> דרך יומן "לוח שידורים"</button><button type="button" class="ghost" data-calics>להוסיף ליומן הרגיל שלי</button>';
       $("#rem").hidden = false; $("#scrim2").hidden = false; return;
     }
     $("#remBody").innerHTML = '<h2>להקים יומן ייעודי?</h2><p class="remnote">אפשר להקים ביומן של הטלפון יומן נפרד בשם "לוח שידורים". כל תזכורת שתוסיפו או תבטלו כאן תופיע או תימחק בו לבד, בלי קבצים ובלי כפילויות.</p>' +
@@ -185,7 +193,7 @@
     if (!TVG.calTok) { TVG.calTok = TVG.newTok(); TVG.store("tvg.calTok", TVG.calTok); }
     $("#remBody").innerHTML = '<h2>מקימים את היומן…</h2>'; $("#rem").hidden = false; $("#scrim2").hidden = false;
     TVG.syncRems().then(function (ok) {
-      $("#remBody").innerHTML = '<h2>יומן "לוח שידורים"</h2>' + (ok ? "" : '<p class="remnote">⚠️ לא הצלחתי להתחבר לשרת כרגע. אפשר להירשם בכל זאת, והתזכורות יופיעו כשהחיבור יחזור.</p>') +
+      $("#remBody").innerHTML = '<h2>יומן "לוח שידורים"</h2>' + (ok ? "" : '<p class="remnote"><i class="i i-warn"></i> לא הצלחתי להתחבר לשרת כרגע. אפשר להירשם בכל זאת, והתזכורות יופיעו כשהחיבור יחזור.</p>') +
         '<ol class="remnote"><li>לחצו "הרשמה ליומן" ואז "הירשם".</li><li>במסך ההגדרות שנפתח, <b>כבו את "הסר התראות"</b>, אחרת לא תקבלו התראה לפני השידור.</li><li>לחצו "סיום". היומן יופיע באפליקציית היומן בשם "לוח שידורים".</li></ol>' +
         '<a class="btn" data-calsub href="' + esc(TVG.calUrl()) + '">הרשמה ליומן</a><button type="button" class="ghost" data-remclose>סגירה</button>' +
         '<p class="credit">שינויים מגיעים ליומן בעדכון הבא שלו (בדרך כלל עד רבע שעה). את התדירות אפשר לקבוע בהגדרות ← יומן ← חשבונות ← יומנים מנויים.</p>';
@@ -196,7 +204,7 @@
     });
   }
   function calWelcome() {
-    $("#remBody").innerHTML = '<h2>🎉 היומן שלך מוכן!</h2><p class="remnote">מעכשיו "לוח שידורים" יושב לך ביומן. כל תזכורת שתוסיף כאן תקפוץ אליו לבד, ונזכיר לך רגע לפני שהשידור מתחיל. צפייה נעימה 📺</p>' +
+    $("#remBody").innerHTML = '<h2><i class="i i-check"></i> היומן שלך מוכן!</h2><p class="remnote">מעכשיו "לוח שידורים" יושב לך ביומן. כל תזכורת שתוסיף כאן תקפוץ אליו לבד, ונזכיר לך רגע לפני שהשידור מתחיל. צפייה נעימה!</p>' +
       '<p class="credit">לא רואים התראות? בהגדרות ← יומן ← חשבונות ← יומנים מנויים ← "לוח שידורים", ודאו ש"הסר התראות" כבוי.</p>' +
       '<button type="button" class="btn" data-remclose>מעולה, תודה</button>';
     $("#rem").hidden = false; $("#scrim2").hidden = false;

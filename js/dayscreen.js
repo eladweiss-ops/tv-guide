@@ -224,7 +224,7 @@
     card(idx, now);
   };
   function icBtn(html) { // כפתור הווידאו (video.js) כסמל בלבד: הטקסט עובר לתווית
-    return html.replace('class="ghost vid"', 'class="ghost vid ic"').replace(/>(▶|🔎) ([^<]*)</, ' aria-label="$2">$1<');
+    return html.replace('class="ghost vid"', 'class="ghost vid ic"').replace(/>(<i [^>]*><\/i>) ([^<]*)</, ' aria-label="$2">$1<');
   }
   function card(idx, now) {
     var cd = $("#dCard"), s = idx >= 0 ? TVG.D.segs[idx] : null, p = s && s.p, id = TVG.chId;
@@ -239,8 +239,8 @@
     var fav = FAV.has(p.title), up = !live && !past;
     cd.innerHTML = '<div class="dtx"><div class="dln"><span class="chn">' + nm + (live ? " · משודר עכשיו" : past ? " · שודר" : "") + '</span><span><bdi dir="ltr">' + hhmm(p.s) + "–" + hhmm(p.e) + "</bdi> · " + TVG.KIND[TVG.pgOf(p.title)] + "</span></div>" +
       '<h2 class="cur">' + ttl + "</h2>" + (p.desc ? '<p class="ds">' + esc(p.desc) + "</p>" : TVG.synText(p, id)) + '</div><div class="dnx"></div><div class="dac">' +
-      (up ? TVG.remBtn(p, id, false) + '<button type="button" class="ghost star ic" data-fav="' + esc(p.title) + '" aria-pressed="' + fav + '" aria-label="' + (fav ? "במועדפים" : "הוספה למועדפים") + '">' + (fav ? "★" : "☆") + "</button>" : TVG.favBtn(p)) +
-      '<button type="button" class="ghost shbtn ic" data-share="' + esc(v) + '" aria-label="שיתוף">📤</button>' + icBtn(TVG.vidBtn ? TVG.vidBtn(p, id) : "") + "</div>";
+      (up ? TVG.remBtn(p, id, false) + '<button type="button" class="ghost star ic" data-fav="' + esc(p.title) + '" aria-pressed="' + fav + '" aria-label="' + (fav ? "במועדפים" : "הוספה למועדפים") + '">' + (fav ? "<i class='i i-starf'></i>" : "<i class='i i-star'></i>") + "</button>" : TVG.favBtn(p)) +
+      '<button type="button" class="ghost shbtn ic" data-share="' + esc(v) + '" aria-label="שיתוף"><i class="i i-share"></i></button>' + icBtn(TVG.vidBtn ? TVG.vidBtn(p, id) : "") + "</div>";
     fit(cd, id, next);
   }
   var STEPS = [[26, 18], [25, 17], [23, 16.5], [21, 16], [19, 15], [18, 14.5], [16.5, 14]];
@@ -271,6 +271,6 @@
   TVG.tonightRefresh = function () { if (!$("#tnw").hidden) $("#tnwBody").innerHTML = winHtml(); };
   TVG.dayChips = function (now) {
     var n = TVG.by ? TVG.tonightList(now).length : 0, t = TVG.TEAMS || [], one = t.length === 1;
-    return '<div class="dchips" id="dChips"><button type="button" class="ghost" data-tnopen>' + TVG.tonightTtl(now) + (n ? " · " + n : "") + '</button><button type="button" class="ghost" ' + (t.length ? "data-tnopen=\"team\"" : "data-teamedit") + "><span>⚽ " + (one ? "<bdi>" + esc(TVG.bidi(t[0].n)) + "</bdi>" : t.length ? "הקבוצות שלי" : "הקבוצה שלי") + "</span></button></div>";
+    return '<div class="dchips" id="dChips"><button type="button" class="ghost" data-tnopen>' + TVG.tonightTtl(now) + (n ? " · " + n : "") + '</button><button type="button" class="ghost" ' + (t.length ? "data-tnopen=\"team\"" : "data-teamedit") + "><span><i class='i i-ball'></i> " + (one ? "<bdi>" + esc(TVG.bidi(t[0].n)) + "</bdi>" : t.length ? "הקבוצות שלי" : "הקבוצה שלי") + "</span></button></div>";
   };
 })(window.TVG);

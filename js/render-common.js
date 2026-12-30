@@ -21,7 +21,7 @@
   function airRow(c, p, sub) {
     var v = c.id + "|" + p.s.getTime();
     return '<div class="srow k-' + TVG.kindOf(c.id, p.title) + '"><button type="button" class="go" data-jump="' + esc(v) + '"><span class="time">' + hhmm(p.s) + '</span><span class="ttl">' + TVG.ttlHtml(p) + '<br><span class="sub">' + esc(sub) + "</span></span></button>" + synBtn(v) +
-      '<button type="button" class="rbt' + (TVG.hasRem(v) ? " on" : "") + '" data-rem="' + esc(v) + '" aria-label="תזכורת: ' + esc(p.title) + '">' + (TVG.hasRem(v) ? "✓" : "⏰") + "</button></div>" + synBox(v, p, c.id);
+      '<button type="button" class="rbt' + (TVG.hasRem(v) ? " on" : "") + '" data-rem="' + esc(v) + '" aria-label="תזכורת: ' + esc(p.title) + '">' + (TVG.hasRem(v) ? "✓" : "<i class='i i-alarm'></i>") + "</button></div>" + synBox(v, p, c.id);
   }
   function soonHtml(now) {
     var soon = [], favs = [];
@@ -37,7 +37,7 @@
     favs.sort(function (x, y) { return x.p.s - y.p.s; });
     var h = "";
     if (soon.length) h += '<h2 class="sech">מתחיל בקרוב</h2>' + soon.slice(0, 3).map(function (x) { return airRow(x.c, x.p, x.c.name + " · בעוד " + inMin(x.p.s, now)); }).join("");
-    if (favs.length && !(TVG.TN && TVG.TN.length)) h += '<h2 class="sech">★ המועדפים שלי, בקרוב</h2>' + favs.slice(0, 6).map(function (x) { return airRow(x.c, x.p, x.c.name + " · " + TVG.dayLabel(dstr(x.p.s))); }).join("");
+    if (favs.length && !(TVG.TN && TVG.TN.length)) h += '<h2 class="sech"><i class="i i-starf"></i> המועדפים שלי, בקרוב</h2>' + favs.slice(0, 6).map(function (x) { return airRow(x.c, x.p, x.c.name + " · " + TVG.dayLabel(dstr(x.p.s))); }).join("");
     return h;
   }
 })(window.TVG);

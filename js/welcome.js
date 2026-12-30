@@ -41,9 +41,9 @@
       s.push(step(1, "לוחצים על ⋮ בפינת הדפדפן"));
       s.push(step(2, "בוחרים ״התקנת אפליקציה״ או ״הוספה למסך הבית״"));
     } else if (m === "and-dip") {
-      primary = '<button type="button" class="btn" data-wlinst>📲 התקנת האפליקציה</button>';
+      primary = '<button type="button" class="btn" data-wlinst><i class="i i-phone"></i> התקנת האפליקציה</button>';
     }
-    return '<div class="wl-hd"><h2 id="wlT">👋 ברוכים הבאים לזפזופ</h2>' +
+    return '<div class="wl-hd"><h2 id="wlT">ברוכים הבאים לזפזופ</h2>' +
       '<p class="wl-lead">תזפזפו פחות. תראו יותר. כל הערוצים, תזכורות ומה חדש בנטפליקס – חינם ובלי הרשמה.</p></div>' +
       (s.length ? '<ol class="wl-steps" aria-label="התקנה במסך הבית">' + s.join("") + "</ol>" : m === "and-dip" ? '<p class="wl-note">מתקינים בלחיצה אחת, והלוח נפתח מהמסך הבית במסך מלא.</p>' : "") +
       '<div class="wl-bar">' + primary + '<button type="button" class="ghost" data-wlclose>אחר כך</button></div>';

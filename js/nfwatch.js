@@ -12,7 +12,7 @@
 
   var MAX = 50, API = TVG.CAL_API;
   var RE_K = /^[mt][0-9]{1,9}$/, RE_IMG = /^https:\/\/image\.tmdb\.org\/t\/p\//, RE_NF = /^https:\/\/www\.(netflix|disneyplus)\.com\//, RE_DS = /^https:\/\/www\.disneyplus\.com\//;
-  var KINDS = [["nf", "כשזה מגיע לנטפליקס", "כשזה מגיע לנטפליקס"], ["season", "עונה חדשה", "כשיוצאת עונה חדשה"], ["tv", "📺 כשמשודר בטלוויזיה", "כשמשודר באחד מערוצי הטלוויזיה"]];
+  var KINDS = [["nf", "כשזה מגיע לנטפליקס", "כשזה מגיע לנטפליקס"], ["season", "עונה חדשה", "כשיוצאת עונה חדשה"], ["tv", "<i class='i i-tv'></i> כשמשודר בטלוויזיה", "כשמשודר באחד מערוצי הטלוויזיה"]];
   function kindName(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i][0] === k) return KINDS[i][2]; return ""; }
   // אותו קישור שהשרת בונה (calendar-server/api/_tmdb.js nfLink): חיפוש בנטפליקס לפי השם המקורי, ואם אין אז העברי
   function nfLink(title, orig, ds) { var q = String(orig || title || "").slice(0, 100); return q ? (ds ? "https://www.disneyplus.com/he-il/search?q=" : "https://www.netflix.com/search?q=") + encodeURIComponent(q) : ""; }
@@ -90,7 +90,7 @@
     }).map(function (kd) {
       return '<button type="button" class="chip" data-wlkind="' + kd[0] + '" aria-pressed="' + wlHas(x.k, kd[0]) + '">' + kd[1] + "</button>";
     }).join("");
-    return '<div class="nfgrp" role="group" aria-label="התראות"><div class="lbl">🔔 תודיע לי</div><div class="chips lp">' + chips + "</div>" + pushHint() + "</div>";
+    return '<div class="nfgrp" role="group" aria-label="התראות"><div class="lbl"><i class="i i-bell"></i> תודיע לי</div><div class="chips lp">' + chips + "</div>" + pushHint() + "</div>";
   }
 
   // ---- ⏰ להזכיר לי לצפות ----
@@ -98,7 +98,7 @@
   function dayTxt(w) { var t = dstr(w), n = TVG.ilNow(); if (t === dstr(n)) return "הערב"; n.setDate(n.getDate() + 1); return t === dstr(n) ? "מחר" : TVG.dayLabel(t); }
   function watchRemHtml(x) {
     var tonight = at21(0), ok = tonight.getTime() > Date.now() + 5 * 60000, rs = myRems(x.k);
-    var h = '<div class="nfgrp" role="group" aria-label="תזכורת צפייה"><div class="lbl">⏰ להזכיר לי לצפות</div><div class="chips lp">' +
+    var h = '<div class="nfgrp" role="group" aria-label="תזכורת צפייה"><div class="lbl"><i class="i i-alarm"></i> להזכיר לי לצפות</div><div class="chips lp">' +
       (ok ? '<button type="button" class="chip" data-nfrem="tonight">הערב 21:00</button>' : "") +
       '<button type="button" class="chip" data-nfrem="tomorrow">מחר 21:00</button>' +
       '<button type="button" class="chip" data-nfrem="pick" aria-pressed="' + (TVG.nfPick === x.k) + '">בחירת שעה</button></div>';
@@ -106,7 +106,7 @@
       var d = ilWall(at21(1)), min = ilWall(new Date(Date.now() + 120000)); // השדה בשעון ישראל
       h += '<div class="lpcustom"><input type="datetime-local" data-nfremdt min="' + TVG.localVal(min) + '" value="' + TVG.localVal(d) + '" aria-label="מועד התזכורת"><button type="button" class="ghost sm" data-nfremset>קביעה</button></div>';
     }
-    rs.forEach(function (r) { var d = ilWall(new Date(r.ts)); h += '<p class="credit nfremd">⏰ יש תזכורת: ' + esc(dayTxt(d)) + " ב־" + hhmm(d) + "</p>"; });
+    rs.forEach(function (r) { var d = ilWall(new Date(r.ts)); h += '<p class="credit nfremd"><i class="i i-alarm"></i> יש תזכורת: ' + esc(dayTxt(d)) + " ב־" + hhmm(d) + "</p>"; });
     return h + "</div>";
   }
   function createRem(x, d) {
@@ -130,9 +130,9 @@
   // ---- הגדרות: רשימת ההתראות ----
   function wlRender() {
     var box = $("#wlList"); if (!box) return;
-    if (!TVG.WL.length) { box.innerHTML = '<p class="none">עדיין אין התראות. בדף של סרט או סדרה (לשונית סטרימינג) בוחרים ״🔔 תודיע לי״.</p>'; return; }
+    if (!TVG.WL.length) { box.innerHTML = '<p class="none">עדיין אין התראות. בדף של סרט או סדרה (לשונית סטרימינג) בוחרים ״<i class="i i-bell"></i> תודיע לי״.</p>'; return; }
     box.innerHTML = TVG.WL.map(function (w) {
-      return '<div class="wlrow"><span class="wlt"><b><bdi>' + esc(w.title) + '</bdi></b><span class="wls">' + w.on.map(function (o) { return "🔔 " + esc(kindName(o)); }).join(" · ") + "</span></span>" +
+      return '<div class="wlrow"><span class="wlt"><b><bdi>' + esc(w.title) + '</bdi></b><span class="wls">' + w.on.map(function (o) { return "<i class='i i-bell'></i> " + esc(kindName(o)); }).join(" · ") + "</span></span>" +
         '<button type="button" class="rbt" data-wlrm="' + esc(w.k) + '" aria-label="הסרת ההתראה: ' + esc(w.title) + '">✕</button></div>';
     }).join("");
   }

@@ -452,7 +452,7 @@ function dsFixtureData() {
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(700);
       dsChk(await page.evaluate(() => document.querySelectorAll("#main [data-nflz]").length) === 0, "all rows built after scroll");
       dsChk(await page.evaluate(() => document.querySelectorAll("#main .nfmore").length) === 9, "a 'more' chip on every row");
-      const tx = await page.textContent("#main"); ["🔥 הכי נצפים", "✨ יצא החודש", "📺 סדרות", "🎬 סרטים", "🧸 ילדים ומשפחה", "🦸 מארוול", "⭐ מלחמת הכוכבים", "🎈 פיקסאר", "🏆 הכי מדורגים"].forEach((t) => dsChk(tx.indexOf(t) >= 0, "title " + t));
+      const tx = await page.textContent("#main"); ["הכי נצפים", "יצא החודש", "סדרות", "סרטים", "ילדים ומשפחה", "מארוול", "מלחמת הכוכבים", "פיקסאר", "הכי מדורגים"].forEach((t) => dsChk(tx.indexOf(t) >= 0, "title " + t));
       dsChk(tx.indexOf("ישראלי בנטפליקס") < 0, "no Netflix rows leaked into Disney");
       await snap("51_ds_bottom");
       await page.evaluate(() => window.scrollTo(0, 0)); await page.click('[data-nfsvc="netflix"]'); await page.waitForTimeout(700);
@@ -471,14 +471,14 @@ function dsFixtureData() {
       dsChk(await nfShown("#nfsheet"), "content page over list");
       const sh = await page.textContent("#nfsheet");
       dsChk(sh.indexOf("זמין בדיסני+") >= 0 && sh.indexOf("זמין בנטפליקס") < 0, "availability says Disney+ only");
-      dsChk(await page.evaluate(() => { const a = document.querySelector("#nfsBar .nfgo"); return !!a && /^▶ פתח בדיסני\+$/.test(a.textContent.trim()) && /^https:\/\/www\.disneyplus\.com\//.test(a.href) && a.classList.contains("btn"); }), "primary orange button: ▶ פתח בדיסני+");
-      dsChk(sh.indexOf("⏰ להזכיר לי לצפות") >= 0 && sh.indexOf("🔔 תודיע לי") < 0, "watch reminder; no alerts for content already on Disney+ (1.77)");
+      dsChk(await page.evaluate(() => { const a = document.querySelector("#nfsBar .nfgo"); return !!a && /^פתח בדיסני\+$/.test(a.textContent.trim()) && /^https:\/\/www\.disneyplus\.com\//.test(a.href) && a.classList.contains("btn"); }), "primary orange button: ▶ פתח בדיסני+");
+      dsChk(sh.indexOf("להזכיר לי לצפות") >= 0 && sh.indexOf("תודיע לי") < 0, "watch reminder; no alerts for content already on Disney+ (1.77)");
       dsChk(sh.indexOf("כשזה מגיע לנטפליקס") < 0, "no 'arrives on Netflix' chip on a Disney+ page");
       dsChk(await page.evaluate(() => !!document.querySelector("[data-ptynf]")), "party button exists");
       await snap("53_ds_page");
       await page.click("[data-nffav]"); await page.waitForTimeout(500);
       const fv = await nfFavs(); dsChk(fv && fv.length === 1 && fv[0].svc === "disney", "saved with svc:disney " + JSON.stringify(fv));
-      dsChk(/★ שמור/.test(await page.textContent("#nfsBar")), "button reflects saved state");
+      dsChk(/שמור/.test(await page.textContent("#nfsBar")), "button reflects saved state");
       await page.keyboard.press("Escape"); await page.waitForTimeout(300); await page.keyboard.press("Escape"); await page.waitForTimeout(400);
       dsChk(!(await nfShown("#nfsheet")) && !(await nfShown("#nflist")), "layers closed");
       dsChk(await page.evaluate(() => !!document.querySelector('#main [data-nfrow="fav"] .nfc')), "saved row appears");
@@ -541,7 +541,7 @@ function dsFixtureData() {
       nfChk(await page.evaluate(() => document.querySelectorAll("#main [data-nflz]").length) === 0, "all rows built after scrolling");
       nfChk(await page.evaluate(() => document.querySelectorAll("#main .nfmore").length) === 13, "a 'more' chip on every row");
       nfChk(await page.evaluate(() => document.querySelectorAll('#main [data-nfrow="docu"] .nfc').length) === 10, "docu row has 10 cards");
-      const tx = await page.textContent("#main"); ["🔥 הכי נצפים בישראל השבוע", "🇮🇱 ישראלי בנטפליקס", "✨ חדש בנטפליקס", "📺 סדרות", "🎬 סרטים", "😂 קומדיה", "🔪 מתח ופשע", "🎙 דוקו", "⚽ דוקו ספורט", "👨‍👩‍👧 לכל המשפחה"].forEach((t) => nfChk(tx.indexOf(t) >= 0, "title " + t));
+      const tx = await page.textContent("#main"); ["הכי נצפים בישראל השבוע", "ישראלי בנטפליקס", "חדש בנטפליקס", "סדרות", "סרטים", "קומדיה", "מתח ופשע", "דוקו", "דוקו ספורט", "לכל המשפחה"].forEach((t) => nfChk(tx.indexOf(t) >= 0, "title " + t));
       await snap("20_nf_rows_bottom");
       // טופ 10: קישור ישיר לכותר בנטפליקס (nfid), לא חיפוש
       await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(300);
@@ -580,13 +580,13 @@ function dsFixtureData() {
       await nfClean(0);
       nfChk(await page.evaluate(() => !document.querySelector('[data-nfrow="fav"]')), "no fav row when empty");
       await page.click(".nfhero"); await page.waitForTimeout(700);
-      nfChk((await page.textContent("[data-nffav]")).trim() === "⭐ שמירה", "button text before save");
+      nfChk((await page.textContent("[data-nffav]")).trim() === "שמירה", "button text before save");
       nfChk(await page.evaluate(() => { const b = document.querySelector("#nfsBar [data-nffav]"); return b.getBoundingClientRect().height >= 44 && !b.classList.contains("btn"); }), "secondary 44px button");
       nfChk(await page.evaluate(() => document.querySelectorAll("#nfsBar .btn").length) === 1, "one primary button");
       await snap("23_nf_page_fav_btn");
       await page.click("#nfsBar [data-nffav]"); await page.waitForTimeout(400);
       nfChk((await page.textContent("#pill")).indexOf("נשמר") >= 0 && (await page.textContent("#pill")).indexOf("ביטול") >= 0, "save toast with undo");
-      nfChk((await page.textContent("#nfsBar [data-nffav]")).trim() === "★ שמור" && (await page.getAttribute("#nfsBar [data-nffav]", "aria-pressed")) === "true", "button state after save");
+      nfChk((await page.textContent("#nfsBar [data-nffav]")).trim() === "שמור" && (await page.getAttribute("#nfsBar [data-nffav]", "aria-pressed")) === "true", "button state after save");
       await snap("24_nf_fav_saved");
       const f = await nfFavs(); nfChk(f && f.length === 1 && /^[A-Za-z0-9_]+$/.test(f[0].k) && f[0].title && (f[0].type === "movie" || f[0].type === "tv") && /^https:\/\/image\.tmdb\.org\//.test(f[0].poster) && typeof f[0].y === "number" && f[0].at > 0, "stored snapshot " + JSON.stringify(f));
       await page.click("[data-nfclose]"); await page.waitForTimeout(500);
@@ -595,7 +595,7 @@ function dsFixtureData() {
       await snap("25_nf_fav_row");
       await page.reload({ waitUntil: "networkidle" }); await page.waitForTimeout(900);
       nfChk(await page.evaluate(() => !!document.querySelector('[data-nfrow="fav"]')), "fav row survives reload");
-      await page.click('[data-nfrow="fav"] .nfc'); await page.waitForTimeout(600); nfChk((await page.textContent("#nfsBar [data-nffav]")).trim() === "★ שמור", "state after reload");
+      await page.click('[data-nfrow="fav"] .nfc'); await page.waitForTimeout(600); nfChk((await page.textContent("#nfsBar [data-nffav]")).trim() === "שמור", "state after reload");
       await page.click("[data-nfclose]"); await page.waitForTimeout(300);
     });
     await step("nf-fav-undo", async () => { // הסרה עם 'החזר' (מהדף ובלחיצה ארוכה), שורה ריקה נעלמת, 'עוד' בשמורים
@@ -604,13 +604,13 @@ function dsFixtureData() {
       await snap("26_nf_fav_row3");
       const first = await page.evaluate(() => document.querySelector('[data-nfrow="fav"] .nfc').getAttribute("data-nfopen"));
       await page.click('[data-nfrow="fav"] .nfc'); await page.waitForTimeout(600);
-      nfChk((await page.textContent("#nfsBar [data-nffav]")).trim() === "★ שמור", "saved state on page");
+      nfChk((await page.textContent("#nfsBar [data-nffav]")).trim() === "שמור", "saved state on page");
       await page.click("#nfsBar [data-nffav]"); await page.waitForTimeout(400);
       nfChk((await page.textContent("#pill")).indexOf("הוסר") >= 0 && (await page.textContent("#pill")).indexOf("החזר") >= 0, "remove toast with undo");
-      nfChk((await nfFavs()).length === 2 && (await page.textContent("#nfsBar [data-nffav]")).trim() === "⭐ שמירה", "removed");
+      nfChk((await nfFavs()).length === 2 && (await page.textContent("#nfsBar [data-nffav]")).trim() === "שמירה", "removed");
       await snap("27_nf_fav_removed_toast");
       await page.click("#pill [data-pillact]"); await page.waitForTimeout(400);
-      nfChk((await nfFavs()).length === 3 && (await nfFavs())[0].k === first && (await page.textContent("#nfsBar [data-nffav]")).trim() === "★ שמור", "undo restores in place (newest first)");
+      nfChk((await nfFavs()).length === 3 && (await nfFavs())[0].k === first && (await page.textContent("#nfsBar [data-nffav]")).trim() === "שמור", "undo restores in place (newest first)");
       await page.click("[data-nfclose]"); await page.waitForTimeout(400);
       nfChk(await page.evaluate(() => document.querySelectorAll('[data-nfrow="fav"] .nfc').length) === 3, "row has 3 again");
       const press = async (sel, ms) => { const b = await page.locator(sel).first().boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up(); await page.waitForTimeout(400); };
@@ -655,7 +655,7 @@ function dsFixtureData() {
     await nfsStep("nfs-avengers", async () => {
       nfQueries.length = 0; await nfSearch("הנוקמים");
       const txt = await page.textContent("#main");
-      for (const s of ["סדרת סרטים", "הנוקמים - אוסף", "סרטים וסדרות", "אנשים", "▶בנטפליקס", "ב־Prime Video", "משודר בערוץ", "קשת"]) A(txt.indexOf(s) >= 0, "missing text: " + s); // זמין רק בשירות אחר: "ב־Prime Video" (לא "לא זמין כרגע")
+      for (const s of ["סדרת סרטים", "הנוקמים - אוסף", "סרטים וסדרות", "אנשים", "בנטפליקס", "ב־Prime Video", "משודר בערוץ", "קשת"]) A(txt.indexOf(s) >= 0, "missing text: " + s); // זמין רק בשירות אחר: "ב־Prime Video" (לא "לא זמין כרגע")
       A(/משודר בערוץ קשת[^·]*· [^\d]*\d{1,2}:\d{2}/.test(txt), "airing badge (Keshet): " + txt.slice(0, 400)); A(/משודר בערוץ כאן 11 · [^\d]*\d{1,2}:\d{2}/.test(txt), "airing badge (Kan)"); /* שעות התוכניות משתנות עם הלוח: בודקים רק את הצורה */
       A(nfQueries.length === 1 && nfQueries[0] === "הנוקמים", "one debounced query: " + JSON.stringify(nfQueries));
       A(await page.evaluate(() => [].map.call(document.querySelectorAll(".nfxn"), (e) => e.textContent).join() === "1,2,3,4"), "collection numbered in order");
@@ -680,7 +680,7 @@ function dsFixtureData() {
       await nfSearch("הנוקמים"); wlPosts.length = 0;
       await page.click('[data-nfopen="m24428"]'); await page.waitForTimeout(700); A(await shown("#nfsheet"), "sheet open from search result");
       const sh = await page.textContent("#nfsheet");
-      for (const s of ["לא זמין כרגע בנטפליקס", "זמין גם ב:", "Prime Video", "🔔 תודיע לי", "כשזה מגיע לנטפליקס", "כשמשודר בטלוויזיה", "⏰ להזכיר לי לצפות", "הערב 21:00", "מחר 21:00", "בחירת שעה"]) A(sh.indexOf(s) >= 0, "sheet text: " + s);
+      for (const s of ["לא זמין כרגע בנטפליקס", "זמין גם ב:", "Prime Video", "תודיע לי", "כשזה מגיע לנטפליקס", "כשמשודר בטלוויזיה", "להזכיר לי לצפות", "הערב 21:00", "מחר 21:00", "בחירת שעה"]) A(sh.indexOf(s) >= 0, "sheet text: " + s);
       A(sh.indexOf("עונה חדשה") < 0, "no season chip for a movie");
       A(await page.evaluate(() => !document.querySelector(".nfgo")), "no Netflix button for unavailable title");
       await snap("25_nfs_sheet_alerts");
@@ -709,7 +709,7 @@ function dsFixtureData() {
     });
     await nfsStep("nfs-sheet-tv", async () => { // סדרה בנטפליקס: שלושת סוגי ההתראות לא כולם; עונה חדשה כן; כפתור ראשי כתום
       await nfSearch("הנוקמים"); await page.click('[data-nfopen="t88001"]'); await page.waitForTimeout(600);
-      const sh = await page.textContent("#nfsheet"); A(sh.indexOf("עונה חדשה") >= 0 && sh.indexOf("כשזה מגיע לנטפליקס") >= 0, "tv chips"); A(/📺 משודר בערוץ/.test(sh), "airing badge in sheet");
+      const sh = await page.textContent("#nfsheet"); A(sh.indexOf("עונה חדשה") >= 0 && sh.indexOf("כשזה מגיע לנטפליקס") >= 0, "tv chips"); A(/משודר בערוץ/.test(sh), "airing badge in sheet");
       await snap("27_nfs_sheet_tv");
       await page.evaluate(() => { document.querySelector("#nfsBody").scrollTop = 9999; }); await page.waitForTimeout(300); await snap("27_nfs_sheet_tv_bottom");
       await page.click("[data-nfclose]");
@@ -722,11 +722,11 @@ function dsFixtureData() {
     });
     await nfsStep("nfs-ds-item", async () => { // תוצאת חיפוש שבדיסני+ בלבד: תג, דף עם "▶ פתח בדיסני+", תזכורת צפייה, ערב צפייה
       await nfSearch("הנוקמים"); await page.evaluate(() => { TVG.pushOn = true; });
-      A((await page.textContent("#main")).indexOf("▶בדיסני+") >= 0, "Disney+ badge in results");
+      A((await page.textContent("#main")).indexOf("בדיסני+") >= 0, "Disney+ badge in results");
       await page.click('[data-nfopen="m99861"]'); await page.waitForTimeout(600);
       const sh = await page.textContent("#nfsheet");
       A(sh.indexOf("זמין בדיסני+") >= 0 && sh.indexOf("זמין בנטפליקס") < 0 && sh.indexOf("כשזה מגיע לנטפליקס") < 0, "Disney+ availability only");
-      A(await page.evaluate(() => { const a = document.querySelector("#nfsBar .nfgo"); return !!a && /▶ פתח בדיסני\+/.test(a.textContent) && /^https:\/\/www\.disneyplus\.com\//.test(a.href); }), "▶ פתח בדיסני+");
+      A(await page.evaluate(() => { const a = document.querySelector("#nfsBar .nfgo"); return !!a && /פתח בדיסני\+/.test(a.textContent) && /^https:\/\/www\.disneyplus\.com\//.test(a.href); }), "▶ פתח בדיסני+");
       await snap("29_nfs_ds_sheet");
       await page.click('[data-nfrem="tomorrow"]'); await page.waitForTimeout(500);
       const rec = await page.evaluate(() => TVG.REMS[0]);
@@ -1152,7 +1152,7 @@ function dsFixtureData() {
         await fresh(); await folKeep(FOL_TITLE); await fresh(); await pushNow(); await page.evaluate((t) => TVG.setTheme(t), theme);
         await page.evaluate(() => { TVG.setSearch(false); TVG.tab = "rems"; TVG.render(); }); await page.waitForTimeout(600);
         const n = await page.evaluate(() => document.querySelectorAll(".folrow").length); assert(n === 1, "one row per series: " + n);
-        const tx = await page.textContent(".folrow"); assert(/הפרק הבא/.test(tx) && tx.indexOf("📺") >= 0, "row text: " + tx);
+        const tx = await page.textContent(".folrow"); assert(/הפרק הבא/.test(tx) && (await page.locator(".folrow .i-repeat").count()) > 0, "row text: " + tx);
         assert((await page.evaluate(() => TVG.REMS.filter((x) => x.k.indexOf("f|") === 0).length)) === 0, "follow did not write into REMS");
         await snap(F + "05_rems_row");
       });
@@ -1615,11 +1615,11 @@ function dsFixtureData() {
       });
       await pt("guest-push-sync", async () => { // התראות הופעלו אחרי התשובה: נשלחת שוב אותה תשובה עם הטוקן, והאישור "🔔" מופיע רק אחרי שהשרת אישר
         await ls({ "tvg.name": "נועה" }); await guestOpen({ mine: { ans: "yes", name: "נועה", push: false }, subs: true });
-        A(/💡/.test(await txt("#ptyL")) && !/🔔 תקבלו התראה/.test(await txt("#ptyL")), "no bell before the server has the push");
+        A((await page.locator("#ptyL .i-info, #ptyL .i-bulb").count()) > 0 && !/תקבלו התראה/.test(await txt("#ptyL")), "no bell before the server has the push");
         const n0 = P.calls.filter((c) => c.action === "rsvp").length;
         await page.evaluate(() => { TVG.pushOn = true; }); await page.waitForTimeout(3500);
         const rc = P.calls.filter((c) => c.action === "rsvp"); A(rc.length === n0 + 1 && rc[rc.length - 1].ans === "yes" && typeof rc[rc.length - 1].t === "string", "silent re-send of the same answer with the token");
-        A(/🔔 תקבלו התראה כשמתחילים/.test(await txt("#ptyL")), "bell shown after the server confirmed"); await page.evaluate(() => { TVG.pushOn = false; });
+        A(/תקבלו התראה כשמתחילים/.test(await txt("#ptyL")), "bell shown after the server confirmed"); await page.evaluate(() => { TVG.pushOn = false; });
         await page.evaluate(() => { document.querySelector("#ptyLBody").scrollTop = 9999; }); await page.waitForTimeout(300); await snap("49_pty_guest_push_ok");
       });
       await pt("guest-inapp", async () => {

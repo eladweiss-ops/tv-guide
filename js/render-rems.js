@@ -11,11 +11,11 @@
   TVG.prevTab = null;
   function vRems() {
     var now = Date.now(), up = TVG.REMS.filter(function (x) { return x.end > now; });
-    var pbtn = '<button type="button" class="btn pbtn" data-personal>➕ תזכורת אישית</button>';
+    var pbtn = '<button type="button" class="btn pbtn" data-personal><i class="i i-plus"></i> תזכורת אישית</button>';
     var fh = TVG.folRows ? TVG.folRows() : ""; // 📺 סדרות במעקב: שורה אחת לכל סדרה (series.js)
     var mh = missHtml(now); // 😅 פספסת? מתחת לתזכורות הקרובות
     if (!up.length && fh) return TVG.statusCards() + pbtn + fh + mh; // יש מעקב אחרי סדרות: לא כותבים "אין תזכורות פעילות" (הן נגזרות בשרת ולא ברשימה הזו)
-    if (!up.length) return TVG.statusCards() + pbtn + '<h2 class="sech">התזכורות שלי</h2><p class="none">אין תזכורות פעילות. לחיצה על ⏰ ליד תוכנית מוסיפה תזכורת ליומן, והיא תופיע כאן.</p>' + mh;
+    if (!up.length) return TVG.statusCards() + pbtn + '<h2 class="sech">התזכורות שלי</h2><p class="none">אין תזכורות פעילות. לחיצה על <i class="i i-alarm"></i> ליד תוכנית מוסיפה תזכורת ליומן, והיא תופיע כאן.</p>' + mh;
     var h = TVG.statusCards() + pbtn + (TVG.srv() ? "" : '<p class="remnote">ביטול מוריד את התזכורת מכאן ופותח ביומן קובץ ביטול; אם האירוע נשאר ביומן, מוחקים אותו שם.</p>') + fh, last = "";
     up.forEach(function (x) {
       var d = new Date(x.ts), dl = TVG.dayLabel(dstr(d));
@@ -23,11 +23,11 @@
       var live = x.ts <= now;
       var fp = TVG.findProg(x.k), ds = (fp && fp.p.desc) || x.desc || "";
       var nfl = /^nf\|/.test(x.k) ? (ds.match(/https:\/\/www\.(?:netflix|disneyplus)\.com\/[^\s"<>]+/) || [])[0] : ""; // תזכורת צפייה בנטפליקס/דיסני+: קישור במקום כתובת גולמית
-      var syn = nfl ? '<div class="rsyn"><a class="nfrl" href="' + esc(nfl) + '" target="_blank" rel="noopener">▶ פתיחה ב' + (/disneyplus/.test(nfl) ? "דיסני+" : "נטפליקס") + '</a></div>' : ds ?'<div class="rsyn"><p class="rclamp">' + esc(ds) + "</p>" + (ds.length > 90 ? '<button type="button" class="moreb" data-more data-l="הרחב">הרחב…</button>' : "") + "</div>" : "";
-      h += '<div class="srow"><button type="button" class="go" data-jump="' + esc(x.k) + '"><span class="time">' + hhmm(d) + '</span><span class="ttl">' + esc(x.title) + '<br><span class="sub"><bdi>' + esc(x.ch) + "</bdi> · <bdi>" + (live ? (x.id ? "משודר עכשיו" : "עכשיו") : "🔔 " + esc(!x.id && !x.lead ? "בזמן" : TVG.leadTxt(x.lead, x.ts))) + "</bdi></span></span></button>" + syn +
+      var syn = nfl ? '<div class="rsyn"><a class="nfrl" href="' + esc(nfl) + '" target="_blank" rel="noopener"><i class="i i-play"></i> פתיחה ב' + (/disneyplus/.test(nfl) ? "דיסני+" : "נטפליקס") + '</a></div>' : ds ?'<div class="rsyn"><p class="rclamp">' + esc(ds) + "</p>" + (ds.length > 90 ? '<button type="button" class="moreb" data-more data-l="הרחב">הרחב…</button>' : "") + "</div>" : "";
+      h += '<div class="srow"><button type="button" class="go" data-jump="' + esc(x.k) + '"><span class="time">' + hhmm(d) + '</span><span class="ttl">' + esc(x.title) + '<br><span class="sub"><bdi>' + esc(x.ch) + "</bdi> · <bdi>" + (live ? (x.id ? "משודר עכשיו" : "עכשיו") : "<i class='i i-bell'></i> " + esc(!x.id && !x.lead ? "בזמן" : TVG.leadTxt(x.lead, x.ts))) + "</bdi></span></span></button>" + syn +
         (live ? "</div>" : TVG.askK === x.k
           ? '</div><div class="confirm"><span>לבטל את התזכורת?</span><button type="button" class="btn sm danger" data-remcancel="' + esc(x.k) + '">כן, לבטל</button><button type="button" class="ghost sm" data-remkeep>להשאיר</button></div>'
-          : '<span class="rbts">' + (TVG.srv() ? '<button type="button" class="rbt" data-ledit="' + esc(x.k) + '" aria-label="שינוי מועד ההתראה: ' + esc(x.title) + '">🔔</button>' : "") + '<button type="button" class="rbt" data-remask="' + esc(x.k) + '" aria-label="ביטול התזכורת: ' + esc(x.title) + '">✕</button></span></div>');
+          : '<span class="rbts">' + (TVG.srv() ? '<button type="button" class="rbt" data-ledit="' + esc(x.k) + '" aria-label="שינוי מועד ההתראה: ' + esc(x.title) + '"><i class="i i-bell"></i></button>' : "") + '<button type="button" class="rbt" data-remask="' + esc(x.k) + '" aria-label="ביטול התזכורת: ' + esc(x.title) + '">✕</button></span></div>');
     });
     return h + mh;
   }
@@ -104,13 +104,13 @@
       var m = x.m, r = x.r, v = r ? TVG.remKey(r.id, r.p.s) : "", on = r && !!TVG.hasRem(v);
       var mch = TVG.chNice(TVG.chName(m.id) || m.ch), rch = r ? TVG.chNice(TVG.chName(r.id)) : "";
       var aired = '<span class="sub"><span>' + whenTxt(new Date(m.ts), now) + "</span><span>·</span><bdi>" + esc(mch) + "</bdi></span>";
-      var nxt = r ? '<span class="mnext">' + "<span>" + (r.same ? "🔁 שוב " : "📺 פרק נוסף ") + whenTxt(r.p.s, now) + "</span>" + (rch === mch ? "" : "<span>·</span><bdi>" + esc(rch) + "</bdi>") + "</span>" : '<span class="mnext none">אין שידור חוזר בשבוע הקרוב</span>';
+      var nxt = r ? '<span class="mnext">' + "<span>" + (r.same ? "<i class='i i-replay'></i> שוב " : "<i class='i i-tv'></i> פרק נוסף ") + whenTxt(r.p.s, now) + "</span>" + (rch === mch ? "" : "<span>·</span><bdi>" + esc(rch) + "</bdi>") + "</span>" : '<span class="mnext none">אין שידור חוזר בשבוע הקרוב</span>';
       var body = '<span class="ttl"><bdi>' + esc(m.title) + "</bdi></span>" + aired + nxt;
       h += '<div class="srow missrow">' + (r ? '<button type="button" class="go" data-jump="' + esc(v) + '">' + body + "</button>" : '<div class="go">' + body + "</div>") +
-        '<span class="rbts">' + (r ? '<button type="button" class="rbt' + (on ? " on" : "") + '" data-rem="' + esc(v) + '" aria-label="' + (on ? "יש תזכורת לשידור החוזר: " : "תזכורת לשידור החוזר: ") + esc(m.title) + '">' + (on ? "✓" : "⏰") + "</button>" : "") +
+        '<span class="rbts">' + (r ? '<button type="button" class="rbt' + (on ? " on" : "") + '" data-rem="' + esc(v) + '" aria-label="' + (on ? "יש תזכורת לשידור החוזר: " : "תזכורת לשידור החוזר: ") + esc(m.title) + '">' + (on ? "✓" : "<i class='i i-alarm'></i>") + "</button>" : "") +
         '<button type="button" class="missx" data-missx="' + esc(m.k) + '" aria-label="הסרה מהרשימה: ' + esc(m.title) + '">✕</button></span></div>';
     });
     if (rows.length > MISS_SHOW) h += "</div>" + (TVG.missOpen ? "" : '<button type="button" class="linkb missmore" data-missmore>עוד ' + (rows.length - MISS_SHOW) + " ›</button>");
-    return '<section class="miss" aria-label="פספסת?"><h2 class="sech">😅 פספסת?</h2><div class="misslist">' + h + "</div></section>";
+    return '<section class="miss" aria-label="פספסת?"><h2 class="sech"><i class="i i-replay"></i> פספסת?</h2><div class="misslist">' + h + "</div></section>";
   }
 })(window.TVG);

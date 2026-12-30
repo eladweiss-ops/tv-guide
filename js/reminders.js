@@ -115,11 +115,11 @@
   function remBtn(p, cid, small) {
     if (!cid || p.s <= new Date()) return "";
     var on = !!hasRem(remKey(cid, p.s));
-    return '<button type="button" class="btn rem' + (small ? " sm" : "") + (on ? " on" : "") + '" data-rem="' + esc(cid) + "|" + p.s.getTime() + '"' + (small ? ' aria-label="' + (on ? "יש תזכורת" : "תזכיר לי") + '">' + (on ? "✓" : "⏰") : ">" + (on ? "✓ יש תזכורת" : "⏰ תזכיר לי")) + "</button>";
+    return '<button type="button" class="btn rem' + (small ? " sm" : "") + (on ? " on" : "") + '" data-rem="' + esc(cid) + "|" + p.s.getTime() + '"' + (small ? ' aria-label="' + (on ? "יש תזכורת" : "תזכיר לי") + '">' + (on ? "✓" : "<i class='i i-alarm'></i>") : ">" + (on ? "<i class='i i-check'></i> יש תזכורת" : "<i class='i i-alarm'></i> תזכיר לי")) + "</button>";
   }
   function favBtn(p) {
     var on = FAV.has(p.title);
-    return '<button type="button" class="ghost fav" data-fav="' + esc(p.title) + '" aria-pressed="' + on + '">' + (on ? "★ במועדפים" : "☆ הוסף למועדפים") + "</button>";
+    return '<button type="button" class="ghost fav" data-fav="' + esc(p.title) + '" aria-pressed="' + on + '">' + (on ? "<i class='i i-starf'></i> במועדפים" : "<i class='i i-star'></i> הוסף למועדפים") + "</button>";
   }
   function icsEsc(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\;"); }
   function icsT(d) { return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }

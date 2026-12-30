@@ -50,7 +50,7 @@
   window.__tvgBk = function (k) { if (!BKSET[k] || TVG.restoring) return; clearTimeout(bkTimer); bkTimer = setTimeout(bkPush, 2500); };
   function bkShow() {
     var at = +(TVG.store("tvg.bkAt") || 0), el = $("#bkState"); if (!el) return;
-    el.textContent = at ? "☁️ גובה לאחרונה: " + new Date(at).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "☁️ עוד לא גובה";
+    el.textContent = at ? "גובה לאחרונה: " + new Date(at).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "עוד לא גובה";
   }
   TVG.restoring = false;
   function tokFrom(txt) {

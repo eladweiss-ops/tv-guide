@@ -4,6 +4,7 @@
   TVG.files["share"] = 1;
   var $ = TVG.$, esc = TVG.esc, hhmm = TVG.hhmm, dstr = TVG.dstr;
   TVG.shareBtn = shareBtn;
+  TVG.shareTile = function (p, cid) { return cid ? '<button type="button" class="tile" data-share="' + esc(cid) + "|" + p.s.getTime() + '"><i class="i i-share"></i><span>שיתוף</span></button>' : ""; }; // בתפריט התוכנית (reminder-sheet.js)
   TVG.openShare = openShare;
   TVG.shareCard = shareCard;
   TVG.shareParts = parts;
@@ -82,11 +83,11 @@
   }
   function shareBtn(p, cid) {
     if (!cid) return "";
-    return '<button type="button" class="ghost shbtn" data-share="' + esc(cid) + "|" + p.s.getTime() + '">📤 שיתוף</button>' + (TVG.vidBtn ? TVG.vidBtn(p, cid) : ""); // ▶ וידאו מתחת לשיתוף (video.js)
+    return '<button type="button" class="ghost shbtn" data-share="' + esc(cid) + "|" + p.s.getTime() + '"><i class="i i-share"></i> שיתוף</button>' + (TVG.vidBtn ? TVG.vidBtn(p, cid) : ""); // ▶ וידאו מתחת לשיתוף (video.js)
   }
 
   // ---- כרטיס "כרטיס כניסה" 1200x630 (גם היחס של תצוגת קישור) ----
-  var GRAD = { sport: ["#5E5CE6", "#BF5AF2"], ent: ["#FF4F9A", "#C0268C"], news: ["#0A84FF", "#5AC8FA"], life: ["#30D158", "#00B8A9"], oth: ["#8E8E93", "#48484A"] };
+  var GRAD = ["#1C62F2", "#4A55F0", "#7347E6"]; // כמו --hero ב-app.css
   function fontsReady(sample) {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
     var s = "אבגדה" + sample, loads = ["400 40px Heebo", "600 56px Heebo", "700 56px Heebo", "800 110px Heebo"].map(function (f) { return document.fonts.load(f, s).catch(function () {}); });
@@ -121,8 +122,8 @@
     var x = parts(r);
     return fontsReady(x.title + x.ch).then(function () {
       var W = 1200, H = 630, PAD = 64, R = W - PAD, MW = W - 2 * PAD, c = document.createElement("canvas"); c.width = W; c.height = H;
-      var ctx = c.getContext("2d"), g = GRAD[x.kind] || GRAD.ent, F = 'Heebo, "Segoe UI", system-ui, sans-serif';
-      var bg = ctx.createLinearGradient(W, 0, 0, H); bg.addColorStop(0, g[0]); bg.addColorStop(1, g[1]); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      var ctx = c.getContext("2d"), F = 'Heebo, "Segoe UI", system-ui, sans-serif';
+      var bg = ctx.createLinearGradient(W, 0, 0, H); GRAD.forEach(function (col, i) { bg.addColorStop(i / 2, col); }); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
       var rg = ctx.createRadialGradient(W, 0, 0, W, 0, 620); rg.addColorStop(0, "rgba(255,255,255,.30)"); rg.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
       var rg2 = ctx.createRadialGradient(0, H, 0, 0, H, 560); rg2.addColorStop(0, "rgba(0,0,0,.30)"); rg2.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = rg2; ctx.fillRect(0, 0, W, H);
       // אימוג'י ענק עדין ברקע (עומק)
@@ -132,7 +133,7 @@
       ctx.font = "700 36px " + F; ctx.globalAlpha = 0.92; ctx.fillText("📺 זפזופ", R, 100); ctx.globalAlpha = 1;
       if (x.live) {
         ctx.font = "800 32px " + F; var lw = Math.ceil(ctx.measureText("● שידור ישיר").width) + 48;
-        ctx.fillStyle = "#fff"; rr(ctx, PAD, 56, lw, 60, 30); ctx.fill(); ctx.fillStyle = "#D70015"; ctx.textAlign = "center"; ctx.fillText("● שידור ישיר", PAD + lw / 2, 98); ctx.textAlign = "right"; ctx.fillStyle = "#fff";
+        ctx.fillStyle = "#D70015"; rr(ctx, PAD, 56, lw, 60, 30); ctx.fill(); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("● שידור ישיר", PAD + lw / 2, 98); ctx.textAlign = "right"; ctx.fillStyle = "#fff";
       }
       // כותרת: עד 2 שורות, הגודל יורד לפי הצורך
       var sizes = [92, 80, 70, 62], size = 62, lay = null, i;
@@ -196,8 +197,8 @@
     TVG.rem = null; TVG.LP = null;
     $("#rem").classList.remove("over");
     $("#remBody").innerHTML = '<h2>שיתוף</h2>' + msgField(sugTv(r.p)) + '<p class="shsub">בערך ככה זה ייראה</p><div id="shPrev"></div>' +
-      '<div class="chips" role="group" aria-label="סוג ההודעה"><button type="button" class="chip" data-shmode="text" aria-pressed="true">טקסט</button><button type="button" class="chip" data-shmode="card" aria-pressed="false">🖼 ככרטיס צבעוני</button></div><p class="shnote" id="shNote" hidden>הקישור מופיע גם בתמונה</p>' +
-      '<div class="folbar shbar"><a class="btn wa" id="shWa" data-shwa href="#" rel="noopener">🟢 שליחה בוואטסאפ</a><button type="button" class="ghost shcopy" data-shcopy>העתקת ההודעה</button></div>'; // מוצמד לתחתית החלון: תמיד מתחת לאגודל
+      '<div class="chips" role="group" aria-label="סוג ההודעה"><button type="button" class="chip" data-shmode="text" aria-pressed="true">טקסט</button><button type="button" class="chip" data-shmode="card" aria-pressed="false"><i class="i i-image"></i> ככרטיס צבעוני</button></div><p class="shnote" id="shNote" hidden>הקישור מופיע גם בתמונה</p>' +
+      '<div class="folbar shbar"><a class="btn wa" id="shWa" data-shwa href="#" rel="noopener"><i class="i i-chat"></i> שליחה בוואטסאפ</a><button type="button" class="ghost shcopy" data-shcopy>העתקת ההודעה</button></div>'; // מוצמד לתחתית החלון: תמיד מתחת לאגודל
     paintPrev();
     $("#rem").hidden = false; $("#scrim2").hidden = false;
     // היסטוריה: #rem רשום ב-nav.js כשכבה. אם החלון כבר פתוח (שיתוף מתוך חלון תזכורת) לא משתנה hidden, ולכן אין רשומה כפולה
@@ -209,8 +210,8 @@
     S = { nf: { x: x, k: k }, mode: "text", blob: null, url: null, msg: "" };
     TVG.rem = null; TVG.LP = null;
     $("#rem").classList.add("over"); // מעל דף התוכן (#nfsheet, אותה שכבה)
-    $("#remBody").innerHTML = '<h2>💌 המלצה</h2>' + msgField(sugNf(x)) + '<p class="shsub">בערך ככה זה ייראה</p><div id="shPrev"></div>' +
-      '<div class="folbar shbar"><a class="btn wa" id="shWa" data-shwa href="#" rel="noopener">🟢 שליחה בוואטסאפ</a><button type="button" class="ghost shcopy" data-shcopy>העתקת ההודעה</button></div>'; // מוצמד לתחתית החלון: תמיד מתחת לאגודל
+    $("#remBody").innerHTML = '<h2><i class="i i-send"></i> המלצה</h2>' + msgField(sugNf(x)) + '<p class="shsub">בערך ככה זה ייראה</p><div id="shPrev"></div>' +
+      '<div class="folbar shbar"><a class="btn wa" id="shWa" data-shwa href="#" rel="noopener"><i class="i i-chat"></i> שליחה בוואטסאפ</a><button type="button" class="ghost shcopy" data-shcopy>העתקת ההודעה</button></div>'; // מוצמד לתחתית החלון: תמיד מתחת לאגודל
     paintPrev();
     $("#rem").hidden = false; $("#scrim2").hidden = false;
   }

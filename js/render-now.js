@@ -30,7 +30,7 @@
     return '<article class="card pc k-' + TVG.kindOf(c.id, p.title) + '" data-toggle data-cid="' + esc(c.id) + '" tabindex="0"><div class="chn">' + esc(c.name) + label + "</div>" +
       '<h2 class="cur">' + TVG.ttlHtml(p) + "</h2>" + '<div class="meta">' + meta + "</div>" +
       (live ? '<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>' : "") +
-      '<div class="acts">' + (live ? "" : TVG.remBtn(p, c.id, false)) + '<button type="button" class="ghost synt" data-opentog>📖 תקציר</button></div>' +
+      '<div class="acts">' + (live ? "" : TVG.remBtn(p, c.id, false)) + '<button type="button" class="ghost synt" data-opentog><i class="i i-book"></i> תקציר</button></div>' +
       (nav ? '<div class="nav' + (k > i && n ? " two" : "") + '">' + nav + "</div>" : "") +
       '<div class="more">' + TVG.synText(p, c.id) + TVG.favBtn(p) + TVG.shareBtn(p, c.id) + "</div></article>";
   }

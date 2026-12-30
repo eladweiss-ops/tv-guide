@@ -56,7 +56,7 @@
   }
   function starBtn(title) {
     var on = FAV.has(title);
-    return '<button type="button" class="rbt star" data-fav="' + esc(title) + '" aria-pressed="' + on + '" aria-label="מועדף: ' + esc(title) + '">' + (on ? "★" : "☆") + "</button>";
+    return '<button type="button" class="rbt star" data-fav="' + esc(title) + '" aria-pressed="' + on + '" aria-label="מועדף: ' + esc(title) + '">' + (on ? "<i class='i i-starf'></i>" : "<i class='i i-star'></i>") + "</button>";
   }
   // ---- נושאים למעקב: קבוצה, אדם, מילה - נמצאים בשם התוכנית או בתקציר ----
   TVG.TOPICS = []; try { TVG.TOPICS = JSON.parse(TVG.store("tvg.topics") || "[]") || []; } catch (e) { TVG.TOPICS = []; }
@@ -106,7 +106,7 @@
     TVG.store("tvg.recent", JSON.stringify(TVG.RECENT));
   }
   TVG.favPick = false;
-  function favBanner() { return TVG.favPick ? '<div class="remall"><span>⭐ מוסיפים למועדפים: מקלידים שם ובוחרים</span><button type="button" class="ghost sm" data-favpickoff>ביטול</button></div>' : ""; }
+  function favBanner() { return TVG.favPick ? '<div class="remall"><span><i class="i i-star"></i> מוסיפים למועדפים: מקלידים שם ובוחרים</span><button type="button" class="ghost sm" data-favpickoff>ביטול</button></div>' : ""; }
   function tonightPicks() { // תוכניות שמשודרות הערב בערוצים שלי, לבחירה מהירה
     var now = new Date(), end = TVG.tonightEnd(), seen = {}, out = [];
     TVG.chans().forEach(function (c) { (TVG.by.get(c.id) || []).forEach(function (p) { if (p.s > now && p.s < end && !seen[p.title] && !FAV.has(p.title) && p.e - p.s >= 25 * 60000) { seen[p.title] = 1; out.push(p); } }); });
@@ -116,11 +116,11 @@
   function recentHtml() {
     if (TVG.favPick) {
       var tp = tonightPicks();
-      return favBanner() + (tp.length ? '<h2 class="sech">משודר הערב בערוצים שלך</h2><div class="recent">' + tp.map(function (p) { return '<span class="rchip"><button type="button" data-favpick="' + esc(p.title) + '">☆ ' + esc(p.title) + "</button></span>"; }).join("") + "</div>" : "");
+      return favBanner() + (tp.length ? '<h2 class="sech">משודר הערב בערוצים שלך</h2><div class="recent">' + tp.map(function (p) { return '<span class="rchip"><button type="button" data-favpick="' + esc(p.title) + '"><i class="i i-star"></i> ' + esc(p.title) + "</button></span>"; }).join("") + "</div>" : "");
     }
     if (!TVG.RECENT.length) return '<p class="none">מקלידים שם של תוכנית, קבוצה או ערוץ. החיפושים האחרונים שלך יופיעו כאן.</p>';
     return '<div class="rech"><h2 class="sech">חיפושים אחרונים</h2><button type="button" class="ghost sm" data-recclear>ניקוי</button></div><div class="recent">' +
-      TVG.RECENT.map(function (r, i) { return '<span class="rchip"><button type="button" data-recent="' + i + '">🕘 ' + esc(r.t) + '</button><button type="button" class="rx" data-recdel="' + i + '" aria-label="הסרה: ' + esc(r.t) + '">✕</button></span>'; }).join("") + "</div>";
+      TVG.RECENT.map(function (r, i) { return '<span class="rchip"><button type="button" data-recent="' + i + '"><i class="i i-replay"></i> ' + esc(r.t) + '</button><button type="button" class="rx" data-recdel="' + i + '" aria-label="הסרה: ' + esc(r.t) + '">✕</button></span>'; }).join("") + "</div>";
   }
   function vSearch() {
     var now = new Date(), term = TVG.q.trim().toLowerCase(), toks = term.split(/\s+/).filter(Boolean), hits = [], alts = topicAlts(term);
@@ -149,19 +149,19 @@
       '<div class="chips" role="group" aria-label="מתי">' + [["all", "הכל"], ["live", "● משודר עכשיו"], ["today", "הערב"], ["week", "השבוע"]].map(function (w) { return '<button type="button" class="chip" data-when="' + w[0] + '" aria-pressed="' + (TVG.sWhen === w[0]) + '">' + w[1] + "</button>"; }).join("") + "</div>";
     var topicRow = function (tt) {
       var fol = isTopic(tt);
-      return '<div class="remall follow"><span>' + (fol ? "★ במועדפים: כל מה שמזכיר את \"" + esc(tt) + "\"" : "⭐ להוסיף למועדפים כל מה שמזכיר את \"" + esc(tt) + "\"? בשם או בתקציר") + "</span>" +
+      return '<div class="remall follow"><span>' + (fol ? "<i class='i i-starf'></i> במועדפים: כל מה שמזכיר את \"" + esc(tt) + "\"" : "<i class='i i-star'></i> להוסיף למועדפים כל מה שמזכיר את \"" + esc(tt) + "\"? בשם או בתקציר") + "</span>" +
         '<button type="button" class="' + (fol ? "ghost" : "btn") + ' sm" data-follow="' + esc(tt) + '">' + (fol ? "הסרה" : "הוספה") + "</button></div>";
     };
     // סדר המסך (לבקשת אלעד): קודם השידורים עצמם (עכשיו, ישירים, חדשים), ורק אחריהם מעקב/הצעות. aux1 = נושא+חיפושים אחרונים+הצעות, aux2 = מעקב סדרה/תזכורת לכולם
     var aux1 = "", aux2 = "";
     // מעקב אחרי נושא: כפתור קטן בשורה אחת מעל התוצאות (לא נקבר בסוף הרשימה); התוצאות עצמן מיד אחריו
-    if ((!TVG.qExact || genericT) && term.length >= 2 && !TVG.favPick && !serFollow) { var tq = TVG.qExact || TVG.q.trim(), tf = isTopic(tq); h += '<div class="foltopic"><button type="button" class="ghost sm" data-follow="' + esc(tq) + '">' + (tf ? "★ במועדפים: \"" + esc(tq) + "\" · הסרה" : "⭐ להוסיף למועדפים כל מה שמזכיר את \"" + esc(tq) + "\"") + "</button></div>"; }
+    if ((!TVG.qExact || genericT) && term.length >= 2 && !TVG.favPick && !serFollow) { var tq = TVG.qExact || TVG.q.trim(), tf = isTopic(tq); h += '<div class="foltopic"><button type="button" class="ghost sm" data-follow="' + esc(tq) + '">' + (tf ? "<i class='i i-starf'></i> במועדפים: \"" + esc(tq) + "\" · הסרה" : "<i class='i i-star'></i> להוסיף למועדפים כל מה שמזכיר את \"" + esc(tq) + "\"") + "</button></div>"; }
     if (!TVG.qExact) {
       var rmatch = TVG.RECENT.filter(function (r) { return r.t.toLowerCase().indexOf(term) === 0 && r.t.toLowerCase() !== term; }).slice(0, 3);
-      if (rmatch.length) aux1 += '<div class="recent">' + rmatch.map(function (r) { return '<span class="rchip"><button type="button" data-recent="' + TVG.RECENT.indexOf(r) + '">🕘 ' + esc(r.t) + "</button></span>"; }).join("") + "</div>";
+      if (rmatch.length) aux1 += '<div class="recent">' + rmatch.map(function (r) { return '<span class="rchip"><button type="button" data-recent="' + TVG.RECENT.indexOf(r) + '"><i class="i i-replay"></i> ' + esc(r.t) + "</button></span>"; }).join("") + "</div>";
       var sg = suggestions(term);
       if (sg.length) aux1 += '<h2 class="sech">הצעות</h2>' + sg.map(function (x) {
-        if (TVG.favPick) return '<div class="srow"><button type="button" class="go sg" data-favpick="' + esc(x.t) + '"><span class="ttl">' + esc(x.t) + '<br><span class="sub">' + x.n + " שידורים · " + x.k + (x.k === 1 ? " ערוץ" : " ערוצים") + '</span></span></button><button type="button" class="btn sm" data-favpick="' + esc(x.t) + '">' + (FAV.has(x.t) ? "★ כבר שם" : "☆ הוסף") + "</button></div>";
+        if (TVG.favPick) return '<div class="srow"><button type="button" class="go sg" data-favpick="' + esc(x.t) + '"><span class="ttl">' + esc(x.t) + '<br><span class="sub">' + x.n + " שידורים · " + x.k + (x.k === 1 ? " ערוץ" : " ערוצים") + '</span></span></button><button type="button" class="btn sm" data-favpick="' + esc(x.t) + '">' + (FAV.has(x.t) ? "<i class='i i-starf'></i> כבר שם" : "<i class='i i-star'></i> הוסף") + "</button></div>";
         return '<div class="srow sgrow"><button type="button" class="go sg" data-sug="' + esc(x.t) + '"><span class="ttl">' + esc(x.t) + '<br><span class="sub">' + x.n + " שידורים · " + x.k + (x.k === 1 ? " ערוץ" : " ערוצים") + "</span></span></button>" + starBtn(x.t) + "</div>";
       }).join("");
     }
@@ -173,17 +173,17 @@
       if (gs.state === "empty" && !TVG.qExact && TVG.scope !== "mine" && TVG.sWhen === "all") noneTv = "לא מצאנו את <bdi>״" + esc(TVG.q.trim()) + "״</bdi> בלוח ובשירותי הסטרימינג.";
       return h + '<p class="none">' + noneTv + "</p>" + gs.html + aux1;
     }
-    if (series) h += '<div class="chips seg3" role="group" aria-label="סוג שידור">' + [["all", "הכל"], ["new", "✨ פרקים חדשים (" + nNew + ")"], ["rerun", "🔁 שידורים חוזרים (" + nRr + ")"]].map(function (w) { return '<button type="button" class="chip" data-kind="' + w[0] + '" aria-pressed="' + (TVG.sKind === w[0]) + '">' + w[1] + "</button>"; }).join("") + "</div>";
+    if (series) h += '<div class="chips seg3" role="group" aria-label="סוג שידור">' + [["all", "הכל"], ["new", "פרקים חדשים (" + nNew + ")"], ["rerun", "<i class='i i-replay'></i> שידורים חוזרים (" + nRr + ")"]].map(function (w) { return '<button type="button" class="chip" data-kind="' + w[0] + '" aria-pressed="' + (TVG.sKind === w[0]) + '">' + w[1] + "</button>"; }).join("") + "</div>";
     if (serFollow && !TVG.favPick) {
       var fk = TVG.folKey(exT), fl = TVG.folFind(fk);
       aux2 += '<div class="remall follow serfol"><span>' + (fl ? "✓ אתה עוקב אחרי הסדרה" : "נזכיר לך על כל פרק חדש") + "</span>" +
-        (fl ? '<button type="button" class="ghost sm" data-folopen="' + esc(fk) + '">ניהול</button>' : '<button type="button" class="btn sm" data-folnew="' + esc(exT) + '" data-folch0="' + esc(hits[0] ? hits[0].c.id : "") + '">📺 לעקוב אחרי הסדרה</button>') + "</div>";
+        (fl ? '<button type="button" class="ghost sm" data-folopen="' + esc(fk) + '">ניהול</button>' : '<button type="button" class="btn sm" data-folnew="' + esc(exT) + '" data-folch0="' + esc(hits[0] ? hits[0].c.id : "") + '"><i class="i i-repeat"></i> לעקוב אחרי הסדרה</button>') + "</div>";
       // נושא (כל מה שמזכיר את השם): נשאר זמין. אם כבר עוקבים אחריו - השורה המלאה עם "הפסק לעקוב"; אחרת קישור משני קטן מתחת לשורה הראשית
-      aux2 += isTopic(exT) ? topicRow(exT) : '<div class="foltopic"><button type="button" class="ghost sm" data-follow="' + esc(exT) + '">⭐ או להוסיף למועדפים כל מה שמזכיר את "' + esc(exT) + '"</button></div>';
+      aux2 += isTopic(exT) ? topicRow(exT) : '<div class="foltopic"><button type="button" class="ghost sm" data-follow="' + esc(exT) + '"><i class="i i-star"></i> או להוסיף למועדפים כל מה שמזכיר את "' + esc(exT) + '"</button></div>';
     } else if (series) {
       var todo = hits.filter(function (x) { return !TVG.hasRem(TVG.remKey(x.c.id, x.p.s)); }).length;
       var what = TVG.sKind === "new" ? "הפרקים החדשים" : TVG.sKind === "rerun" ? "השידורים החוזרים" : "השידורים";
-      aux2 += '<div class="remall"><span>' + (todo ? "⏰ להזכיר לך לפני " + (todo === 1 ? "השידור" : "כל " + todo + " " + what) + "?" : "✓ יש תזכורת לכל " + what) + "</span>" +
+      aux2 += '<div class="remall"><span>' + (todo ? "<i class='i i-alarm'></i> להזכיר לך לפני " + (todo === 1 ? "השידור" : "כל " + todo + " " + what) + "?" : "✓ יש תזכורת לכל " + what) + "</span>" +
         (todo ? '<button type="button" class="btn sm" data-remlist>' + (TVG.srv() ? "כן, להזכיר" : "להקים תזכורות") + "</button>" : "") + "</div>";
     }
     TVG.LASTHITS = hits;
@@ -192,16 +192,16 @@
     var g1 = hits.filter(liveNow), gl = hits.filter(function (x) { return !liveNow(x) && x.lv; }), g2 = hits.filter(function (x) { return !liveNow(x) && !x.rr && !x.lv; }), g3 = hits.filter(function (x) { return !liveNow(x) && x.rr; });
     var row = function (x) {
       var v = x.c.id + "|" + x.p.s.getTime();
-      var tag = liveNow(x) ? '<span class="tagk now">● עכשיו</span> ' : (x.lv || isLive(x)) ? '<span class="tagk live">● שידור ישיר</span> ' : x.rr ? '<span class="tagk rr">' + (TVG.kindOf(x.c.id, x.p.title) === "sport" ? "📼 מוקלט" : "🔁 חוזר") + "</span> " : (series ? '<span class="tagk nw">✨ חדש</span> ' : "");
+      var tag = liveNow(x) ? '<span class="tagk now">● עכשיו</span> ' : (x.lv || isLive(x)) ? '<span class="tagk live">● שידור ישיר</span> ' : x.rr ? '<span class="tagk rr">' + (TVG.kindOf(x.c.id, x.p.title) === "sport" ? "<i class='i i-replay'></i> מוקלט" : "<i class='i i-replay'></i> חוזר") + "</span> " : (series ? '<span class="tagk nw">חדש</span> ' : "");
       return '<div class="srow k-' + TVG.kindOf(x.c.id, x.p.title) + '"><button type="button" class="go" data-jump="' + esc(v) + '"><span class="time">' + hhmm(x.p.s) + '</span><span class="ttl">' + tag + esc(x.p.title) + (x.viaDesc ? '<br><span class="sub">' + esc(x.p.desc.length > 70 ? x.p.desc.slice(0, 68) + "…" : x.p.desc) + "</span>" : "") + '<br><span class="sub">' + esc(x.c.name) + " · " + TVG.dayLabel(dstr(x.p.s)) + "</span></span></button>" + starBtn(x.p.title) +
-        TVG.synBtn(v) + '<button type="button" class="rbt' + (TVG.hasRem(v) ? " on" : "") + '" data-rem="' + esc(v) + '" aria-label="תזכורת: ' + esc(x.p.title) + '">' + (TVG.hasRem(v) ? "✓" : "⏰") + "</button></div>" + TVG.synBox(v, x.p, x.c.id);
+        TVG.synBtn(v) + '<button type="button" class="rbt' + (TVG.hasRem(v) ? " on" : "") + '" data-rem="' + esc(v) + '" aria-label="תזכורת: ' + esc(x.p.title) + '">' + (TVG.hasRem(v) ? "✓" : "<i class='i i-alarm'></i>") + "</button></div>" + TVG.synBox(v, x.p, x.c.id);
     };
     var cap = 80;
     if (g1.length) h += '<h2 class="sech">● משודר עכשיו (' + g1.length + ")</h2>" + g1.slice(0, cap).map(row).join("");
-    if (gl.length) h += '<h2 class="sech">📡 שידורים ישירים (' + gl.length + ")</h2>" + gl.slice(0, cap).map(row).join("");
+    if (gl.length) h += '<h2 class="sech"><i class="i i-radio"></i> שידורים ישירים (' + gl.length + ")</h2>" + gl.slice(0, cap).map(row).join("");
     if (g2.length) h += '<h2 class="sech">' + (g1.length || gl.length ? "עוד בהמשך" : "שידורים קרובים") + " (" + g2.length + ")</h2>" + g2.slice(0, cap).map(row).join("");
     h += aux2;
-    if (g3.length) h += '<h2 class="sech">🔁 חוזרים ומוקלטים (' + g3.length + ")</h2>" + g3.slice(0, cap).map(row).join("");
+    if (g3.length) h += '<h2 class="sech"><i class="i i-replay"></i> חוזרים ומוקלטים (' + g3.length + ")</h2>" + g3.slice(0, cap).map(row).join("");
     return h + gs.html + aux1;
   }
   function startSearch(text, exact) {

@@ -28,12 +28,12 @@
 .pty-note { margin: 0 4px; color: var(--muted); font-size: .92rem; line-height: 1.55; }
 
 /* ----- 3, 2, 1… פליי ----- */
-#ptyGo { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px)); color: #fff; text-align: center; background: radial-gradient(circle at 50% 38%, #3a1a0a 0%, #120805 62%, #050302 100%); }
+#ptyGo { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px)); color: #fff; text-align: center; background: radial-gradient(circle at 50% 38%, #262C6E 0%, #0F1130 62%, #07081A 100%); }
 #ptyGo[hidden] { display: none; }
 .pty-go-in { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .pty-pop { font-size: 64px; line-height: 1; }
-.pty-big { font-family: var(--font-display); font-weight: 800; font-size: 9rem; line-height: 1; min-height: 9rem; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; text-shadow: 0 6px 40px rgba(255,122,26,.55); }
-.pty-big.pty-play { font-size: 4.2rem; min-height: 0; color: #FF9A4A; }
+.pty-big { font-family: var(--font-display); font-weight: 800; font-size: 9rem; line-height: 1; min-height: 9rem; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; text-shadow: 0 6px 40px rgba(127,139,255,.55); }
+.pty-big.pty-play { font-size: 4.2rem; min-height: 0; color: #A3AFFF; }
 .pty-go-t { margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
 .pty-go-ch { margin: 0; font-size: 1.25rem; font-weight: 700; }
 #ptyGo .btn, #ptyGo .ghost { width: 100%; min-height: 52px; }
@@ -54,7 +54,7 @@
 .pty-hero .lnd-ttl { font-size: 1.55rem; line-height: 1.15; }
 .pty-inv { font-size: .98rem; }
 label.pty-h { display: block; }
-.pty-hint { margin: -4px 2px 0; color: var(--accent); font-weight: 700; font-size: .95rem; }
+.pty-hint { margin: -4px 2px 0; color: var(--accent-text); font-weight: 700; font-size: .95rem; }
 .pty-hint[hidden] { display: none; }
 .pty-cnt { font-weight: 800; font-size: 1.05rem; }
 .pty-rr { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; border-bottom: 1px solid var(--line); }

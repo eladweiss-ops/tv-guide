@@ -68,7 +68,7 @@
   function openPersonal() {
     TVG.rem = null; TVG.LP = null;
     var d = new Date(Date.now() + 3600000); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0);
-    $("#remBody").innerHTML = '<h2>➕ תזכורת אישית</h2><p class="remnote">לכל דבר שראיתם בטלוויזיה: הופעה, אירוע, מבצע, קוד QR על המסך.</p>' +
+    $("#remBody").innerHTML = '<h2><i class="i i-plus"></i> תזכורת אישית</h2><p class="remnote">לכל דבר שראיתם בטלוויזיה: הופעה, אירוע, מבצע, קוד QR על המסך.</p>' +
       '<label class="lbl" for="pTitle">מה להזכיר?</label><input id="pTitle" class="pin" type="text" maxlength="120" placeholder="למשל: כרטיסים להופעה" autocomplete="off">' +
       '<label class="lbl" for="pWhen">מתי?</label><input id="pWhen" class="pin" type="datetime-local" min="' + TVG.localVal(new Date(Date.now() + 60000)) + '" value="' + TVG.localVal(d) + '">' +
       '<div class="lbl">כמה זמן לפני להזכיר?</div><div class="chips lp" role="group">' + [[0, "בזמן"], [10, "10 דק׳"], [60, "שעה"], [1440, "יום"]].map(function (x) {
@@ -104,9 +104,9 @@
     if (addRec(rec, d) === "pending") return;
     TVG.closeRem(); TVG.render(); if (TVG.isAndroid && !TVG.srv()) { TVG.pill("נפתח יומן Google. לוחצים שם ״שמירה״", 3500); return; } TVG.celebrate && TVG.celebrate("rem"); TVG.pill("⏰ נזכיר לך " + (rec.lead ? TVG.leadTxt(rec.lead, ts) : "ב-" + hhmm(d)), 2200);
   }
-  var PUSH_BODY = '<p class="remnote">🔔 תזכורת קופצת כהתראה בטלפון בזמן שבחרתם, גם כשהאפליקציה סגורה.</p><div class="bar"><button type="button" class="ghost" data-pushtest>שליחת התראת בדיקה</button></div>';
+  var PUSH_BODY = '<p class="remnote"><i class="i i-bell"></i> תזכורת קופצת כהתראה בטלפון בזמן שבחרתם, גם כשהאפליקציה סגורה.</p><div class="bar"><button type="button" class="ghost" data-pushtest>שליחת התראת בדיקה</button></div>';
   function calBody() {
-    return '<p class="remnote">📅 כל תזכורת שמוסיפים או מבטלים כאן מתעדכנת ביומן לבד (בדרך כלל תוך רבע שעה).</p>' +
+    return '<p class="remnote"><i class="i i-cal"></i> כל תזכורת שמוסיפים או מבטלים כאן מתעדכנת ביומן לבד (בדרך כלל תוך רבע שעה).</p>' +
       '<div class="bar"><a class="ghost" data-calsub href="' + esc(TVG.calUrl()) + '">חיבור היומן מחדש</a><button type="button" class="ghost" data-calics>להפסיק להשתמש ביומן הייעודי</button></div>' +
       '<p class="credit">"חיבור מחדש" – אם מחקת את היומן מהטלפון או החלפת מכשיר. "להפסיק" – תזכורות חדשות ייכנסו ליומן הרגיל של הטלפון, אחת-אחת.</p>';
   }
@@ -117,15 +117,15 @@
     return pushCard() + calCard();
   }
   function pushCard() {
-    if (TVG.pushOn) return '<details class="calopt"><summary>🔔 התראות לטלפון פעילות ✓</summary>' + PUSH_BODY + "</details>";
-    if (TVG.canPush) return '<div class="note pushnote">🔔 <b>קבלו התראה ישירות לטלפון</b>, בדיוק בזמן שבחרתם, גם כשהאפליקציה סגורה.<div class="bar"><button type="button" class="btn sm" data-pushon>הפעלת התראות</button></div></div>';
-    if (isIOS && !standalone) return '<div class="note">🔔 כדי לקבל התראות ישירות לטלפון, פתחו את האפליקציה מהאייקון במסך הבית.</div>';
+    if (TVG.pushOn) return '<details class="calopt"><summary><i class="i i-bell"></i> התראות לטלפון פעילות ✓</summary>' + PUSH_BODY + "</details>";
+    if (TVG.canPush) return '<div class="note pushnote"><i class="i i-bell"></i> <b>קבלו התראה ישירות לטלפון</b>, בדיוק בזמן שבחרתם, גם כשהאפליקציה סגורה.<div class="bar"><button type="button" class="btn sm" data-pushon>הפעלת התראות</button></div></div>';
+    if (isIOS && !standalone) return '<div class="note"><i class="i i-bell"></i> כדי לקבל התראות ישירות לטלפון, פתחו את האפליקציה מהאייקון במסך הבית.</div>';
     return "";
   }
   function calCard() {
     if (TVG.isAndroid) return ""; // יומן מנוי (webcal) לא עובד באנדרואיד
-    if (TVG.calMode === "sub") return (TVG.syncBad ? '<div class="note">⚠️ השינוי האחרון עוד לא הגיע ליומן. <button type="button" class="ghost" data-calsync>לנסות שוב</button></div>' : "") +
-      '<details class="calopt"><summary>📅 היומן מחובר ✓</summary>' + calBody() + "</details>";
-    return '<div class="note">📅 אפשר להקים יומן נפרד בשם "לוח שידורים" שמתעדכן לבד, כולל ביטולים.<div class="bar"><button type="button" class="ghost" data-calsetup>הקמת יומן ייעודי</button></div></div>';
+    if (TVG.calMode === "sub") return (TVG.syncBad ? '<div class="note"><i class="i i-warn"></i> השינוי האחרון עוד לא הגיע ליומן. <button type="button" class="ghost" data-calsync>לנסות שוב</button></div>' : "") +
+      '<details class="calopt"><summary><i class="i i-cal"></i> היומן מחובר ✓</summary>' + calBody() + "</details>";
+    return '<div class="note"><i class="i i-cal"></i> אפשר להקים יומן נפרד בשם "לוח שידורים" שמתעדכן לבד, כולל ביטולים.<div class="bar"><button type="button" class="ghost" data-calsetup>הקמת יומן ייעודי</button></div></div>';
   }
 })(window.TVG);

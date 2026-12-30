@@ -17,7 +17,8 @@
   var CORE = ["3787", "3819", "3826"]; // כאן 11, קשת 12, רשת 13 (נבחרים מראש לבורר הערוצים של מבקר ראשון)
   var L = null; // {orig, r, cal, kind, pr, link, safari}
   var tick = 0, UA = navigator.userAgent;
-  var EM = { sport: "🏆", news: "📰", life: "🌿", ent: "📺", oth: "📺" };
+  var SP = { "🏀": "<i class='i i-bball'></i>", "⚽": "<i class='i i-ball'></i>", "🏎": "<i class='i i-flag'></i>" }; // סוג הספורט נקבע ב-share.js
+  var EM = { sport: "<i class='i i-cup'></i>", news: "<i class='i i-news'></i>", life: "<i class='i i-leaf'></i>", ent: "<i class='i i-tv'></i>", oth: "<i class='i i-tv'></i>" };
 
   // דפדפן פנימי של אפליקציה (וואטסאפ, אינסטגרם...): הורדת קובץ יומן לא עובדת בו. מחושב בכל פעם (מצב "מותקנת" יכול להשתנות)
   function inApp() {
@@ -46,8 +47,8 @@
   }
   function emojiOf(r) {
     var k = TVG.kindOf(r.id, r.p.title);
-    if (k === "sport" && TVG.shareParts) return TVG.shareParts(r).emoji;
-    return EM[k] || "📺";
+    if (k === "sport" && TVG.shareParts) return SP[TVG.shareParts(r).emoji] || EM.sport;
+    return EM[k] || "<i class='i i-tv'></i>";
   }
   function chB(id) { return esc(TVG.bidi(TVG.chName(id))); }
   function dayTxt(d) { return "יום " + TVG.DAYS[d.getDay()] + " " + d.getDate() + "." + (d.getMonth() + 1); }
@@ -68,8 +69,8 @@
   function tzDiff(p) { var t = real(p.s); return TVG.ilOffMin(t) !== -new Date(t).getTimezoneOffset(); }
   function whenHtml(r, single) {
     var p = r.p, tz = tzDiff(p) ? ' <small class="lnd-tz">(שעון ישראל)</small>' : "";
-    return '<div class="lnd-row"><span class="lnd-ic">🗓</span><span>' + dayTxt(p.s) + "</span></div>" +
-      '<div class="lnd-row"><span class="lnd-ic">🕐</span><span>' + (single ? '<bdi dir="ltr">' + hhmm(p.s) + "</bdi>" : '<bdi dir="ltr">' + hhmm(p.s) + '</bdi> – <bdi dir="ltr">' + hhmm(p.e) + "</bdi>") + tz + "</span></div>";
+    return '<div class="lnd-row"><span class="lnd-ic"><i class="i i-cal"></i></span><span>' + dayTxt(p.s) + "</span></div>" +
+      '<div class="lnd-row"><span class="lnd-ic"><i class="i i-clock"></i></span><span>' + (single ? '<bdi dir="ltr">' + hhmm(p.s) + "</bdi>" : '<bdi dir="ltr">' + hhmm(p.s) + '</bdi> – <bdi dir="ltr">' + hhmm(p.e) + "</bdi>") + tz + "</span></div>";
   }
 
   function heroHtml(r, stub) {
@@ -80,19 +81,19 @@
       '<h1 class="lnd-ttl"><bdi dir="auto">' + (stub ? "תוכנית ב" + chB(r.id) : esc(p.title)) + "</bdi></h1>" + (b ? '<div class="lnd-bs">' + b + "</div>" : "") + "</div>";
   }
   function bodyHtml() {
-    var h = '<div class="lnd-top"><span class="lnd-brand">📺 זפזופ</span><button type="button" class="glass round lnd-x" data-landclose aria-label="סגירה">✕</button></div>';
+    var h = '<div class="lnd-top"><span class="lnd-brand"><i class="i i-tv"></i> זפזופ</span><button type="button" class="glass round lnd-x" data-landclose aria-label="סגירה">✕</button></div>';
     if (L.kind === "missing") {
       var pr = L.pr, has = pr && TVG.chName(pr.id), d = pr && new Date(pr.ts);
-      return h + '<div class="lnd-empty"><div class="lnd-big">🔎</div><h1>לא מצאנו את התוכנית</h1>' +
+      return h + '<div class="lnd-empty"><div class="lnd-big"><i class="i i-search"></i></div><h1>לא מצאנו את התוכנית</h1>' +
         (has ? '<p><bdi dir="rtl">' + chB(pr.id) + "</bdi> · " + dayTxt(d) + " · <bdi dir=\"ltr\">" + hhmm(d) + "</bdi></p>" : "") +
         "<p>ייתכן שהלוח התעדכן והיא כבר לא מופיעה בו. אפשר לחפש אותה בלוח השידורים.</p></div>";
     }
     if (L.kind === "ended") {
       var o = L.orig;
-      return h + '<div class="lnd-empty"><div class="lnd-big">⏱</div><h1>התוכנית כבר שודרה</h1><p><b><bdi dir="auto">' + esc(o.p.title) + '</bdi></b><br><bdi dir="rtl">' + chB(o.id) + "</bdi> · " + esc(cdTxt(o, "past")) + '</p><p class="lnd-sm">אין לה שידור נוסף בימים הקרובים בלוח.</p></div>';
+      return h + '<div class="lnd-empty"><div class="lnd-big"><i class="i i-clock"></i></div><h1>התוכנית כבר שודרה</h1><p><b><bdi dir="auto">' + esc(o.p.title) + '</bdi></b><br><bdi dir="rtl">' + chB(o.id) + "</bdi> · " + esc(cdTxt(o, "past")) + '</p><p class="lnd-sm">אין לה שידור נוסף בימים הקרובים בלוח.</p></div>';
     }
     var r = L.r, p = r.p, st = status(p), stub = L.kind === "stub";
-    if (L.kind === "rerun") h += '<div class="lnd-note">⏱ התוכנית ששיתפו איתך כבר שודרה. הנה השידור הבא שלה:</div>';
+    if (L.kind === "rerun") h += '<div class="lnd-note"><i class="i i-clock"></i> התוכנית ששיתפו איתך כבר שודרה. הנה השידור הבא שלה:</div>';
     if (stub) h += '<div class="lnd-note">פרטי התוכנית עוד לא בלוח, אבל אפשר להוסיף את המועד ליומן.</div>';
     h += heroHtml(r, stub) + '<div class="lnd-meta glass">' + whenHtml(r, stub) + "</div>" +
       '<div class="lnd-cd ' + st + '" id="lndCd" role="status">' + esc(cdTxt(r, st)) + "</div>";
@@ -101,27 +102,27 @@
   }
   function barHtml() {
     var guide = '<button type="button" class="lnd-link" data-landguide>לכל לוח השידורים</button>';
-    var gbtn = '<button type="button" class="btn" data-landguide>📺 לכל לוח השידורים</button>';
+    var gbtn = '<button type="button" class="btn" data-landguide><i class="i i-tv"></i> לכל לוח השידורים</button>';
     if (L.kind === "missing" || L.kind === "ended") return gbtn + instRow();
     var r = L.r, st = status(r.p);
     if (st === "live") return gbtn + instRow();
-    if (L.safari) return '<div class="lnd-safari"><b>🧭 פתחו ב-Safari</b><span>הדפדפן הפנימי לא יודע להוסיף ליומן. בתפריט ⋯ (או סמל הדפדפן) בוחרים פתיחה ב-Safari, ושם מוסיפים ליומן.</span></div>' +
-      '<button type="button" class="btn" data-landcopy>📋 העתקת הקישור</button>' + guide + instRow();
-    var h = '<button type="button" class="btn" data-landcal>📅 הוספה ליומן</button>';
+    if (L.safari) return '<div class="lnd-safari"><b><i class="i i-compass"></i> פתחו ב-Safari</b><span>הדפדפן הפנימי לא יודע להוסיף ליומן. בתפריט ⋯ (או סמל הדפדפן) בוחרים פתיחה ב-Safari, ושם מוסיפים ליומן.</span></div>' +
+      '<button type="button" class="btn" data-landcopy><i class="i i-copy"></i> העתקת הקישור</button>' + guide + instRow();
+    var h = '<button type="button" class="btn" data-landcal><i class="i i-cal"></i> הוספה ליומן</button>';
     if (L.kind !== "stub") {
-      if (canRem()) h += '<button type="button" class="ghost" data-landrem>' + (TVG.hasRem(TVG.remKey(r.id, r.p.s)) ? "✓ יש תזכורת · שינוי" : "⏰ תזכורת עם התראה") + "</button>";
+      if (canRem()) h += '<button type="button" class="ghost" data-landrem>' + (TVG.hasRem(TVG.remKey(r.id, r.p.s)) ? "✓ יש תזכורת · שינוי" : "<i class='i i-alarm'></i> תזכורת עם התראה") + "</button>";
     }
     return h + guide + instRow();
   }
   // שורה משנית "להתקנת האפליקציה": רק במובייל, ורק למי שלא באפליקציה המותקנת. לא מתחרה בכפתור הכתום
   function instRow() {
     if (TVG.isStandalone || TVG.installed || !(TVG.isIOS || TVG.isAndroid)) return "";
-    return '<button type="button" class="lnd-inst" data-landinst>📲 להתקנת האפליקציה</button>';
+    return '<button type="button" class="lnd-inst" data-landinst><i class="i i-phone"></i> להתקנת האפליקציה</button>';
   }
   var SHARE_SVG = '<svg class="shg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="סמל השיתוף" role="img"><path d="M12 3v12M8 7l4-4 4 4M7 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg>';
   function openInst() {
     var b = $("#lndInst"); if (!b) return;
-    var h = '<div class="lnd-ib" role="dialog" aria-label="התקנת האפליקציה"><h3>📲 התקנת האפליקציה</h3>';
+    var h = '<div class="lnd-ib" role="dialog" aria-label="התקנת האפליקציה"><h3><i class="i i-phone"></i> התקנת האפליקציה</h3>';
     if (TVG.isIOS) h += (inApp() ? "<p>קודם פותחים את הקישור ב-Safari.</p>" : "") + "<p>בספארי: שיתוף " + SHARE_SVG + " ← הוספה למסך הבית</p>";
     else if (TVG.dip) h += "<p>האפליקציה תופיע במסך הבית ותיפתח במסך מלא.</p>" + '<button type="button" class="btn" data-landinstgo>התקנה</button>';
     else h += "<p>בתפריט Chrome ⋮ ← ״התקנת האפליקציה״</p>";

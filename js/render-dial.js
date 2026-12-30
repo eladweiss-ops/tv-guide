@@ -86,7 +86,7 @@
     var empty = !FAV.size && !(TVG.TOPICS || []).length && !(TVG.FOL || []).some(function (x) { return !x.x; });
     if (empty) {
       if (TVG.store("tvg.tnHint") === dstr(now)) return "";
-      return '<div class="remall tnhint"><button type="button" class="tnhgo" data-tnfav>⭐ סמנו תוכניות במועדפים ונציג כאן מה מעניין אותך ' + when + '</button><button type="button" class="tnx" data-tnx aria-label="הסתרה עד מחר">✕</button></div>';
+      return '<div class="remall tnhint"><button type="button" class="tnhgo" data-tnfav><i class="i i-star"></i> סמנו תוכניות במועדפים ונציג כאן מה מעניין אותך ' + when + '</button><button type="button" class="tnx" data-tnx aria-label="הסתרה עד מחר">✕</button></div>';
     }
     var all = tonightList(now), rows = all.slice(0, TN_MAX);
     if (!rows.length) return "";
@@ -96,21 +96,21 @@
       if (i === SHOW) h += '<div class="tnrest"' + (TVG.tnOpen ? "" : " hidden") + ">";
       var v = TVG.remKey(x.c.id, x.p.s), live = x.p.s <= now, on = !!TVG.hasRem(v), byFol = x.fol && folOn;
       if (!live && !on && !byFol) { if (x.rr) rrOpen++; else open++; } // "להזכיר על הכול" – בלי שידורים חוזרים
-      var sub = (live ? "משודר עכשיו · " : x.rr ? '<span class="tagk rr">📼 שידור חוזר</span> ' : "") + bd(x.c.name) + '&nbsp;· <span class="tnwhy">' + (x.why === "מועדף" ? "⭐ מועדף" : x.why === "סדרה במעקב" ? "📺 במעקב" : "⭐ " + bd(x.why)) + "</span>";
-      var act = live ? "" : byFol ? '<button type="button" class="rbt on" data-folopen="' + esc(TVG.folKey(x.p.title)) + '" aria-label="סדרה במעקב, יש תזכורת: ' + esc(x.p.title) + '">📺</button>'
-        : '<button type="button" class="rbt' + (on ? " on" : "") + '" data-rem="' + esc(v) + '" aria-label="' + (on ? "יש תזכורת: " : "תזכורת: ") + esc(x.p.title) + '">' + (on ? "✓" : "⏰") + "</button>";
+      var sub = (live ? "משודר עכשיו · " : x.rr ? '<span class="tagk rr"><i class="i i-replay"></i> שידור חוזר</span> ' : "") + bd(x.c.name) + '&nbsp;· <span class="tnwhy">' + (x.why === "מועדף" ? "<i class='i i-star'></i> מועדף" : x.why === "סדרה במעקב" ? "<i class='i i-repeat'></i> במעקב" : "<i class='i i-star'></i> " + bd(x.why)) + "</span>";
+      var act = live ? "" : byFol ? '<button type="button" class="rbt on" data-folopen="' + esc(TVG.folKey(x.p.title)) + '" aria-label="סדרה במעקב, יש תזכורת: ' + esc(x.p.title) + '"><i class="i i-repeat"></i></button>'
+        : '<button type="button" class="rbt' + (on ? " on" : "") + '" data-rem="' + esc(v) + '" aria-label="' + (on ? "יש תזכורת: " : "תזכורת: ") + esc(x.p.title) + '">' + (on ? "✓" : "<i class='i i-alarm'></i>") + "</button>";
       h += '<div class="srow tnrow' + (live ? " tnlive" : "") + (x.rr ? " tmrr" : "") + (x.out ? " tnout" : "") + '"><button type="button" class="go" data-jump="' + esc(v) + '"><span class="time">' + hhmm(x.p.s) + '</span><span class="ttl"><bdi>' + TVG.ttlHtml(x.p) + '</bdi><br><span class="sub">' + sub + "</span></span></button>" + act + "</div>" +
         (x.out ? '<button type="button" class="linkb tnadd" data-tnadd="' + esc(x.c.id) + '" aria-label="' + esc(x.c.name) + ' לא בערוצים שלך. הוספה">לא בערוצים שלך · + להוספה</button>' : "");
     });
     if (n > SHOW) h += "</div>" + (TVG.tnOpen ? "" : '<button type="button" class="linkb tnmore" data-tnmore>עוד ' + (n - SHOW) + " ›</button>");
     var cnt = all.length > n ? n + " הקרובים מתוך " + all.length + " שמעניינים אותך " + when : n === 1 ? "דבר אחד שמעניין אותך " + when : n + " דברים שמעניינים אותך " + when;
     var anyFuture = rows.some(function (x) { return x.p.s > now; });
-    var btn = open ? '<button type="button" class="ghost tnall" data-tnall>⏰ להזכיר על הכול</button>' : anyFuture && !rrOpen ? '<p class="tndone">✓ יש תזכורת לכל אלה</p>' : "";
+    var btn = open ? '<button type="button" class="ghost tnall" data-tnall><i class="i i-alarm"></i> להזכיר על הכול</button>' : anyFuture && !rrOpen ? '<p class="tndone">✓ יש תזכורת לכל אלה</p>' : "";
     var hd = eve ? "הערב שלך" : "היום שלך";
-    return '<section class="tonight" aria-label="' + hd + '"><div class="tnhd"><h2 class="sech">' + (eve ? "🌙 " : "☀️ ") + hd + '</h2><p class="tncnt">' + cnt + '</p></div><div class="tnlist">' + h + "</div>" + btn + "</section>";
+    return '<section class="tonight" aria-label="' + hd + '"><div class="tnhd"><h2 class="sech">' + (eve ? "<i class='i i-moon'></i> " : "<i class='i i-sun'></i> ") + hd + '</h2><p class="tncnt">' + cnt + '</p></div><div class="tnlist">' + h + "</div>" + btn + "</section>";
   }
   TVG.tonightHtml = tonightHtml;
-  TVG.tonightTtl = function (now) { return tnEve(now) ? "🌙 הערב שלך" : "☀️ היום שלך"; };
+  TVG.tonightTtl = function (now) { return tnEve(now) ? "<i class='i i-moon'></i> הערב שלך" : "<i class='i i-sun'></i> היום שלך"; };
   TVG.KIND = KIND; TVG.pgOf = pgOf;
   TVG.dialData = function () { // הקטעים של הערוץ והיום שנבחרו
     var d0 = TVG.dObj(TVG.day).getTime(), d1 = d0 + 86400000;

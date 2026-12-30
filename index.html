@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#0E0F14">
+<meta name="theme-color" content="#0B0D1C">
 <meta name="description" content="מה משודר עכשיו, לוח לכל הערוצים ותזכורות לתוכניות">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="זפזופ">
@@ -26,12 +26,13 @@
 <link rel="preconnect" href="https://image.tmdb.org"><!-- פוסטרים של נטפליקס/דיסני+: החיבור מוכן לפני התמונה הראשונה -->
 <script>
 /* גרסה ועדכון: כאן, ורק כאן, מעלים VERSION ו-BUILD בכל שינוי. BUILD משמש גם כ-?v= לקובצי css/js (cache busting). */
-var VERSION = "1.96", BUILD = "2026-12-26.96";
+var VERSION = "1.97", BUILD = "2026-12-30.97";
 window.TVG = { VERSION: VERSION, BUILD: BUILD, files: {}, failed: [], list: [] };
 /* ?r2=<זמן> מופיע רק אחרי כשל טעינה (ראו הסקריפט האחרון); הוא עוקף מטמון של css/js */
 var BUST = (location.search.match(/[?&]r2=(\d+)/) || [])[1];
 TVG.v = BUILD + (BUST ? "&r2=" + BUST : "");
 document.write('<link rel="stylesheet" href="css/app.css?v=' + TVG.v + '">');
+document.write('<link rel="stylesheet" href="css/icons.css?v=' + TVG.v + '">'); // סמלי קו
 document.write('<link rel="stylesheet" href="css/party.css?v=' + TVG.v + '">'); // 🍿 ערב צפייה
 </script>
 </head>
@@ -41,7 +42,7 @@ document.write('<link rel="stylesheet" href="css/party.css?v=' + TVG.v + '">'); 
     <div class="head">
       <h1 id="ttl">היום</h1>
       <label class="hch" id="hch" hidden><span id="hchN"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9.5l5-5 5 5M7 14.5l5 5 5-5"></path></svg><select id="hchS" data-chsel aria-label="ערוץ"></select></label><!-- לשונית "היום": בורר הערוץ במקום הכותרת (dayscreen.js) -->
-<div class="hb"><button class="glass round" id="tnBtn" type="button" data-tnopen hidden aria-label="הערב שלך">🌙</button><button class="glass round" id="setBtn" type="button" aria-label="הגדרות"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button><button class="glass round" id="fvBtn" type="button" aria-label="המועדפים שלי"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="12 3 14.8 9 21 9.7 16.4 14 17.7 20.5 12 17.2 6.3 20.5 7.6 14 3 9.7 9.2 9"></polygon></svg><span id="fvCount" class="cnt"></span></button>      <button class="glass round" id="chBtn" type="button" aria-label="בחירת ערוצים"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="13" y2="17"></line></svg><span id="chCount" class="cnt"></span></button></div>
+<div class="hb"><button class="glass round" id="tnBtn" type="button" data-tnopen hidden aria-label="הערב שלך"><i class="i i-moon"></i></button><button class="glass round" id="setBtn" type="button" aria-label="הגדרות"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button><button class="glass round" id="fvBtn" type="button" aria-label="המועדפים שלי"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="12 3 14.8 9 21 9.7 16.4 14 17.7 20.5 12 17.2 6.3 20.5 7.6 14 3 9.7 9.2 9"></polygon></svg><span id="fvCount" class="cnt"></span></button>      <button class="glass round" id="chBtn" type="button" aria-label="בחירת ערוצים"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="13" y2="17"></line></svg><span id="chCount" class="cnt"></span></button></div>
     </div>
     <div id="qwrap" hidden><input type="search" id="q" placeholder="חיפוש תוכנית בכל הלוח" aria-label="חיפוש תוכנית"><button type="button" id="qx" hidden aria-label="ניקוי החיפוש">✕</button></div>
   </header>
@@ -79,8 +80,8 @@ document.write('<link rel="stylesheet" href="css/party.css?v=' + TVG.v + '">'); 
 <section class="sheet" id="setsheet" hidden aria-label="הגדרות">
   <div class="sheet-in">
     <div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0">הגדרות</h2><span class="vertag" id="verTag"></span></div>
-    <div class="appshare"><b>💌 אהבתם? שתפו עם חברים</b><span>חינם, בלי הרשמה. החברים מקבלים קישור שנפתח ישר באפליקציה.</span>
-      <button type="button" class="btn wa" id="appWa">🟢 שליחה בוואטסאפ</button>
+    <div class="appshare"><b><i class="i i-send"></i> אהבתם? שתפו עם חברים</b><span>חינם, בלי הרשמה. החברים מקבלים קישור שנפתח ישר באפליקציה.</span>
+      <button type="button" class="btn wa" id="appWa"><i class="i i-chat"></i> שליחה בוואטסאפ</button>
       <button type="button" class="ghost" id="appShare">שיתוף או העתקת קישור</button></div>
     <h2>תצוגה</h2>
     <div class="seg">
@@ -95,7 +96,7 @@ document.write('<link rel="stylesheet" href="css/party.css?v=' + TVG.v + '">'); 
     <h2>גיבוי ושחזור</h2>
     <p class="none">כל מה שבחרתם (ערוצים, מועדפים, נושאים, תזכורות) נשמר אוטומטית בענן. שמרו לעצמכם את הקישור האישי, למשל בוואטסאפ לעצמכם. במכשיר חדש פותחים את האפליקציה ומדביקים אותו כאן.</p>
     <p class="none" id="bkState"></p>
-    <div class="bar"><button type="button" class="ghost" id="bkShare">📤 שליחת הקישור האישי שלי</button></div>
+    <div class="bar"><button type="button" class="ghost" id="bkShare"><i class="i i-share"></i> שליחת הקישור האישי שלי</button></div>
     <textarea id="bkCode" rows="2" placeholder="הדבקת קישור אישי (או קוד גיבוי ישן) לשחזור" aria-label="קישור לשחזור" dir="ltr"></textarea>
     <div class="bar"><button type="button" class="ghost" id="bkRestore">שחזור</button></div>
     <p class="none" id="bkVer"></p>
@@ -137,8 +138,8 @@ document.write('<link rel="stylesheet" href="css/party.css?v=' + TVG.v + '">'); 
   try { tried = !!sessionStorage.getItem("tvg.r2"); if (!tried) sessionStorage.setItem("tvg.r2", "1"); } catch (e) {}
   if (!tried) { location.replace("./?r2=" + Date.now()); return; }
   var d = document.createElement("div");
-  d.setAttribute("style", "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#f2f2f7;color:#1c1c1e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:Heebo,system-ui,sans-serif;text-align:center;padding:24px");
-  d.innerHTML = '<div style="font-size:22px;font-weight:800">משהו לא נטען 😕</div><button type="button" id="tvgRetry" style="background:#ff9500;color:#fff;border:0;border-radius:14px;padding:14px 28px;font:inherit;font-size:18px;font-weight:700;min-height:48px">נסו שוב</button>';
+  d.setAttribute("style", "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#F6F7FC;color:#14162E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:Heebo,system-ui,sans-serif;text-align:center;padding:24px");
+  d.innerHTML = '<div style="font-size:22px;font-weight:800">משהו לא נטען </div><button type="button" id="tvgRetry" style="background:#4150F0;color:#fff;border:0;border-radius:14px;padding:14px 28px;font:inherit;font-size:18px;font-weight:700;min-height:48px">נסו שוב</button>';
   document.body.appendChild(d);
   document.getElementById("tvgRetry").onclick = function () { try { sessionStorage.removeItem("tvg.r2"); } catch (e) {} location.replace("./?r2=" + Date.now()); };
 })();

@@ -32,7 +32,7 @@
     var sub = push ? "רק כשיש משהו בשבילך הערב"
       : TVG.canPush ? "צריך להפעיל התראות לטלפון. הקשה כאן להפעלה"
       : TVG.isIOS && !TVG.isStandalone ? "התראות עובדות רק מהאפליקציה שבמסך הבית" : "המכשיר הזה לא תומך בהתראות";
-    box.innerHTML = '<button type="button" class="tmauto tnset" role="switch" aria-checked="' + on + '" data-tn19><span class="tmal"><b>🌙 הערב שלך ב-19:00</b><span>' + sub + '</span></span><i class="tmsw" aria-hidden="true"></i></button>';
+    box.innerHTML = '<button type="button" class="tmauto tnset" role="switch" aria-checked="' + on + '" data-tn19><span class="tmal"><b><i class="i i-moon"></i> הערב שלך ב-19:00</b><span>' + sub + '</span></span><i class="tmsw" aria-hidden="true"></i></button>';
   }
   TVG.tnRender = tnRender;
   function tnSet(v) { TVG.store("tvg.tn19", v ? "1" : "0"); tnRender(); }
@@ -71,7 +71,7 @@
     themeSel = t; TVG.store("tvg.theme", t);
     var eff = t === "auto" ? (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t;
     document.documentElement.setAttribute("data-theme", eff);
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", eff === "dark" ? "#0E0F14" : "#f2f2f7");
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", eff === "dark" ? "#0B0D1C" : "#F6F7FC");
     document.querySelectorAll("[data-theme-set]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-set") === t)); });
   }
   if (window.matchMedia) { try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { if (themeSel === "auto") setTheme("auto"); }); } catch (e) {} }

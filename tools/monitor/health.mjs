@@ -274,7 +274,7 @@ export async function runHealth({ base = SITE, server = SERVER, fetchFn = fetch,
   info.build = site.build;
   if (site.build) {
     const v = "?v=" + site.build;
-    const urls = ["css/app.css" + v, ...site.files.map((f) => "js/" + f + ".js" + v), "sw.js", "manifest.webmanifest", "badge-96.png"];
+    const urls = ["css/app.css" + v, "css/icons.css" + v, ...site.files.map((f) => "js/" + f + ".js" + v), "sw.js", "manifest.webmanifest", "badge-96.png"];
     await Promise.all(urls.map((u) => check(u.split("?")[0], base + u)));
     info.assets = urls.length;
   }

@@ -28,11 +28,11 @@
   var ORDER = ["top10", "popular", "israeli", "week", "recent", "series", "movies", "docu", "sportdoc", "top", "comedy", "crime", "family"];
   var ORDER_DS = ["popular", "week", "series", "movies", "kids", "marvel", "starwars", "pixar", "top"];
   var TITLES = { popular: "הכי נצפים", recent: "יצא לאחרונה", top: "הכי מדורגים" }; // ברירת מחדל כשאין rowMeta (נתונים ישנים)
-  var FAV_TITLE = "⭐ השמורים שלי", FAV_MAX = 200, FAV_ROW = 16, LAZY_FIRST = 3;
+  var FAV_TITLE = "<i class='i i-star'></i> השמורים שלי", FAV_MAX = 200, FAV_ROW = 16, LAZY_FIRST = 3;
   // תמונות: הראשונות בכל שורה נטענות מיד (מה שרואים בלי לגלול ועוד קצת), השאר ב-lazy עד שגוללים בשורה (ראו warmRow)
   var EAGER_N = 6, TOP_AT = 150;
   var RE_NAME = /^[a-z][a-z0-9]{0,15}$/;
-  function cleanTitle(s) { return typeof s === "string" ? s.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 40) : ""; }
+  function cleanTitle(s) { return typeof s === "string" ? s.replace(/[\u0000-\u001f]/g, " ").replace(/^[^\u0590-\u05FFA-Za-z0-9]+/, "").trim().slice(0, 40) : ""; } // האימוג'י שבתחילת הכותרת (מהנתונים) לא מוצג
 
   // ---- נתונים: בדיקת סכמה v2 ונרמול. מחזיר null כשאין מה להציג (הלשונית נשארת מוסתרת) ----
   var RE_LINK = /^https:\/\/www\.netflix\.com\//, RE_DLINK = /^https:\/\/www\.disneyplus\.com\//, RE_IMG = /^https:\/\/image\.tmdb\.org\/t\/p\//, RE_TR = /^[A-Za-z0-9_-]{11}$/;
@@ -164,7 +164,7 @@
   function showOrig(x) { var o = x.orig || ""; return /[A-Za-z]/.test(o) && /^[\u0020-\u024F\u2010-\u206F]+$/.test(o) && normT(o) !== normT(x.title); }
   function kindTxt(x) { return x.type === "tv" ? "סדרה" : "סרט"; }
   function bdis(a) { return a.filter(Boolean).map(function (s) { return "<bdi>" + esc(s) + "</bdi>"; }).join(" · "); }
-  function imdbChip(x, cls) { var v = imdbOf(x); return v ? '<span class="nfimdb ' + (cls || "") + '" title="דירוג IMDb"><bdi dir="ltr">⭐ ' + fmtRate(v) + "</bdi></span>" : ""; }
+  function imdbChip(x, cls) { var v = imdbOf(x); return v ? '<span class="nfimdb ' + (cls || "") + '" title="דירוג IMDb"><bdi dir="ltr"><i class="i i-starf"></i> ' + fmtRate(v) + "</bdi></span>" : ""; }
   function tmdbCredit() {
     return '<p class="credit nfcredit"><span>נתונים ותמונות:</span> <a class="tmdbmark" href="https://www.themoviedb.org" target="_blank" rel="noopener" aria-label="TMDB">TMDB</a></p>';
   }
@@ -174,7 +174,7 @@
   function poster(x, k, eager) {
     var u = imgUrl(x.poster);
     return '<span class="nfp' + (u ? "" : " er") + '">' + (u ? '<img loading="' + (eager ? "eager" : "lazy") + '" decoding="async" draggable="false" alt="פוסטר: ' + esc(x.title) + '" src="' + esc(u) + '">' : "") +
-      '<span class="nfph" aria-hidden="true">🎬</span>' + imdbChip(x, "onp") + (k && isFav(k) ? '<span class="nfsv" title="שמור">★</span>' : "") + "</span>";
+      '<span class="nfph" aria-hidden="true"><i class="i i-film"></i></span>' + imdbChip(x, "onp") + (k && isFav(k) ? '<span class="nfsv" title="שמור"><i class="i i-starf"></i></span>' : "") + "</span>";
   }
   function card(k, x, i) {
     return '<button type="button" class="nfc" data-nfopen="' + esc(k) + '">' + poster(x, k, i < EAGER_N) + '<span class="nft"><bdi>' + esc(x.title) + "</bdi></span></button>";
@@ -226,7 +226,7 @@
       var rem = TVG.nfRemote ? TVG.nfRemote(res) : { html: "", any: false };
       h = (res.length ? '<h2 class="sech">נמצאו ' + res.length + " ברשימות נטפליקס</h2>" + '<div class="nfgrid">' + res.map(function (k) { return card(k, NF.items[k]); }).join("") + "</div>" : "") + rem.html;
       if (!res.length && !rem.any) h = '<div class="nfempty"><b>לא נמצא <bdi>״' + esc(TVG.q.trim()) + '״</bdi> במאגר</b><span>לפעמים השם בעברית בנטפליקס שונה מהשם במאגר. נסו את השם באנגלית, שחקן או במאי, או חפשו ישירות בנטפליקס.</span>' +
-        '<a class="ghost" href="https://www.netflix.com/search?q=' + encodeURIComponent(TVG.q.trim()) + '" target="_blank" rel="noopener">🔎 חיפוש בנטפליקס</a></div>';
+        '<a class="ghost" href="https://www.netflix.com/search?q=' + encodeURIComponent(TVG.q.trim()) + '" target="_blank" rel="noopener"><i class="i i-search"></i> חיפוש בנטפליקס</a></div>';
     } else {
       h += sw + regionNote(NF);
       if (NF.hero && NF.items[NF.hero]) h += heroHtml(NF.hero, NF.items[NF.hero]);
@@ -261,8 +261,8 @@
   function ratesHtml(x) {
     var r = x.ratings || {}, a = [], im = imdbOf(x), q = encodeURIComponent(String(x.orig || x.title || "").slice(0, 80));
     var imU = /^ttd{5,10}$/.test(x.imdb_id || "") ? "https://www.imdb.com/title/" + x.imdb_id + "/reviews/" : "https://www.imdb.com/find/?q=" + q;
-    if (im) a.push(rateA("im", imU, "ביקורות ב-IMDb", "⭐ " + fmtRate(im), "IMDb"));
-    if (typeof r.rt === "number") a.push(rateA("rt", "https://www.rottentomatoes.com/search?search=" + q, "ביקורות ב-Rotten Tomatoes", "🍅 " + Math.round(r.rt) + "%", "Rotten Tomatoes"));
+    if (im) a.push(rateA("im", imU, "ביקורות ב-IMDb", "<i class='i i-starf'></i> " + fmtRate(im), "IMDb"));
+    if (typeof r.rt === "number") a.push(rateA("rt", "https://www.rottentomatoes.com/search?search=" + q, "ביקורות ב-Rotten Tomatoes", Math.round(r.rt) + "%", "Rotten Tomatoes"));
     if (typeof r.mc === "number") a.push(rateA("mc", "https://www.metacritic.com/search/" + q + "/", "ביקורות ב-Metacritic", String(Math.round(r.mc)), "Metacritic"));
     return a.length ? '<div class="nfrates">' + a.join("") + "</div>" : "";
   }
@@ -282,14 +282,14 @@
   }
   function pageHtml(x) {
     var bd = imgUrl(x.backdrop), u = bd || imgUrl(x.poster);
-    var h = '<div class="nfbd' + (u ? "" : " er") + (bd ? "" : " ispo") + '">' + (u ? '<img alt="" decoding="async" src="' + esc(u) + '">' : "") + '<span class="nfph" aria-hidden="true">🎬</span></div>';
+    var h = '<div class="nfbd' + (u ? "" : " er") + (bd ? "" : " ispo") + '">' + (u ? '<img alt="" decoding="async" src="' + esc(u) + '">' : "") + '<span class="nfph" aria-hidden="true"><i class="i i-film"></i></span></div>';
     h += '<div class="nfpg">' + (TVG.aliasAskHtml ? TVG.aliasAskHtml(TVG.nfOpen) : "") + '<h2 id="nfsT"><bdi>' + esc(x.title) + "</bdi></h2>";
     if (showOrig(x)) h += '<div class="nforig"><bdi dir="ltr">' + esc(x.orig) + "</bdi></div>";
     h += '<div class="nfmeta">' + bdis([kindTxt(x), x.year ? String(x.year) : "", lenTxt(x), (x.genres || []).slice(0, 3).join(", ")]) + "</div>";
     h += ratesHtml(x);
     h += '<p class="nfov" dir="auto">' + (x.overview ? esc(x.overview) : "אין עדיין תקציר בעברית לתוכן הזה.") + "</p>";
     // "חברים שראו": שלב 3. אין נתונים אמיתיים, לכן אין בלוק בכלל.
-    if (RE_TR.test(x.trailer || "")) h += '<a class="ghost nftr" href="https://www.youtube.com/watch?v=' + esc(x.trailer) + '" target="_blank" rel="noopener">🎬 טריילר</a>';
+    if (RE_TR.test(x.trailer || "")) h += '<a class="ghost nftr" href="https://www.youtube.com/watch?v=' + esc(x.trailer) + '" target="_blank" rel="noopener"><i class="i i-film"></i> טריילר</a>';
     // זמינות, 🔔 התראות, ⏰ תזכורת צפייה (nfsearch.js / nfwatch.js)
     if (TVG.nfAvail) h += TVG.nfAvail(x);
     if (TVG.nfAlerts) h += TVG.nfAlerts(x);
@@ -317,8 +317,8 @@
     var dsv = svcOf(x) === "disney", lk = linkOf(x), ok = (dsv ? isDs(x) && RE_DLINK.test(lk) : isNf(x) && RE_LINK.test(lk));
     var sv = k && RE_KEY.test(k) ? isFav(k) : null;
     // ⭐ שמירה ו-🍿 באותה שורה (משניים, 44px): הכתום נשאר אחד, למטה
-    var row = (sv === null ? "" : '<button type="button" class="ghost nffv' + (sv ? " on" : "") + '" data-nffav="' + esc(k) + '" aria-pressed="' + sv + '">' + (sv ? "★ שמור" : "⭐ שמירה") + "</button>") + (k && RE_KEY.test(k) && TVG.openShareNf ? '<button type="button" class="ghost nfrec" data-nfrec="' + esc(k) + '">💌 המלצה</button>' : "") + (TVG.partyNfBtn ? TVG.partyNfBtn() : ""); /* 💌 המלצה לחבר (share.js), 🍿 ערב צפייה */
-    return (ok ? '<a class="btn nfgo" href="' + esc(lk) + '" target="_blank" rel="noopener">▶ פתח ב' + (dsv ? "דיסני+" : "נטפליקס") + "</a>" : '<p class="none nfnolink">אין קישור ישיר ל' + (dsv ? "דיסני+" : "נטפליקס") + " לתוכן הזה.</p>") +
+    var row = (sv === null ? "" : '<button type="button" class="ghost nffv' + (sv ? " on" : "") + '" data-nffav="' + esc(k) + '" aria-pressed="' + sv + '">' + (sv ? "<i class='i i-starf'></i> שמור" : "<i class='i i-star'></i> שמירה") + "</button>") + (k && RE_KEY.test(k) && TVG.openShareNf ? '<button type="button" class="ghost nfrec" data-nfrec="' + esc(k) + '"><i class="i i-send"></i> המלצה</button>' : "") + (TVG.partyNfBtn ? TVG.partyNfBtn() : ""); /* 💌 המלצה לחבר (share.js), 🍿 ערב צפייה */
+    return (ok ? '<a class="btn nfgo" href="' + esc(lk) + '" target="_blank" rel="noopener"><i class="i i-play"></i> פתח ב' + (dsv ? "דיסני+" : "נטפליקס") + "</a>" : '<p class="none nfnolink">אין קישור ישיר ל' + (dsv ? "דיסני+" : "נטפליקס") + " לתוכן הזה.</p>") +
       (row ? '<div class="nfbar2">' + row + "</div>" : "") +
       '<button type="button" class="ghost nfcl" data-nfclose>סגירה</button>';
   }
@@ -449,7 +449,7 @@
     Array.prototype.forEach.call(main.querySelectorAll("[data-nfopen]"), function (c) {
       var p = c.querySelector(".nfp"); if (!p || c.hasAttribute("data-nffc")) return;
       var on = isFav(c.getAttribute("data-nfopen")), b = p.querySelector(".nfsv");
-      if (on && !b) p.insertAdjacentHTML("beforeend", '<span class="nfsv" title="שמור">★</span>'); else if (!on && b) p.removeChild(b);
+      if (on && !b) p.insertAdjacentHTML("beforeend", '<span class="nfsv" title="שמור"><i class="i i-starf"></i></span>'); else if (!on && b) p.removeChild(b);
     });
     var d = document.documentElement.scrollHeight - h0;
     if (d && window.scrollY > 4) window.scrollBy(0, d); // השורה נוספה/הוסרה מעל מה שרואים: משאירים את התצוגה במקום

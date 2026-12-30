@@ -22,7 +22,7 @@
     return ago < 1 ? "התחיל זה עתה" : "התחיל לפני " + dur(ago);
   }
   function clockTxt(ms) {
-    if (ms <= 0) return "▶";
+    if (ms <= 0) return "עכשיו";
     var s = Math.ceil(ms / 1000);
     if (s >= 3600) return Math.floor(s / 3600) + "ש׳";
     return TVG.p2(Math.floor(s / 60)) + ":" + TVG.p2(s % 60);
@@ -63,7 +63,7 @@
       '<div class="snzwho"><div class="snzst" id="snzSt" role="timer"></div><div class="meta"><span>' + bd(x.ch) + "</span><span>" + hhmm(new Date(x.ts)) + "</span></div></div></div>" +
       "<h2>" + esc(x.title) + "</h2>" +
       '<div class="lbl">להזכיר שוב</div><div class="chips lp" role="group" aria-label="להזכיר שוב בעוד">' + chip(5, "5 דק׳") + chip(10, "10 דק׳") + '<button type="button" class="chip" data-snzm="start" id="snzStart" aria-pressed="false">בהתחלה</button></div>' +
-      '<button type="button" class="btn" data-snzgo>💤 להזכיר שוב</button>' +
+      '<button type="button" class="btn" data-snzgo><i class="i i-alarm"></i> להזכיר שוב</button>' +
       (pr ? '<button type="button" class="ghost" data-snzopen>פתיחה בלוח</button>' : "") + "</div>");
     tick(); SZ.timer = setInterval(tick, 1000);
   }
@@ -96,7 +96,7 @@
     var m = SZ.pick === "start" ? startM(SZ.ts) : SZ.pick, k = SZ.k;
     if (!(m >= 1 && m <= 60)) { TVG.pill("אי אפשר להזכיר בהתחלה, בחרו זמן אחר", 2000); return; }
     var btn = $("[data-snzgo]"); SZ.busy = true; if (btn) { btn.disabled = true; btn.textContent = "רגע…"; }
-    var fail = function () { SZ.busy = false; if (btn) { btn.disabled = false; btn.textContent = "💤 להזכיר שוב"; } TVG.pill("לא הצלחנו לקבוע נודניק, נסו שוב", 2400); };
+    var fail = function () { SZ.busy = false; if (btn) { btn.disabled = false; btn.innerHTML = '<i class="i i-alarm"></i> להזכיר שוב'; } TVG.pill("לא הצלחנו לקבוע נודניק, נסו שוב", 2400); };
     if (!TVG.calTok) { fail(); return; }
     post({ k: k, t: TVG.calTok, m: m }).then(function (r) {
       SZ.busy = false;

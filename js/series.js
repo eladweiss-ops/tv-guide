@@ -278,13 +278,13 @@
     if (!std) h += '<button type="button" class="chip" data-folead="' + cur + '" aria-pressed="true">' + cur + " דק׳</button>";
     h += '<label class="lpsel' + (inMore ? " on" : "") + '"><select data-folsel aria-label="עוד אפשרויות"><option value=""' + (inMore ? "" : " selected") + ">עוד</option>" +
       O.more.map(function (m) { return '<option value="' + m + '"' + (cur === m ? " selected" : "") + ">" + esc(O.short(m)) + "</option>"; }).join("") + "</select></label></div>";
-    if (cur > 0) h += '<div class="chips lp"><button type="button" class="chip" data-foldbl aria-pressed="' + !!FS.dbl + '">🔔 וגם בתחילת השידור</button></div>';
+    if (cur > 0) h += '<div class="chips lp"><button type="button" class="chip" data-foldbl aria-pressed="' + !!FS.dbl + '"><i class="i i-bell"></i> וגם בתחילת השידור</button></div>';
     return h;
   }
   function pushNote() {
     if (TVG.pushOn) return "";
     if (TVG.isIOS && !TVG.isStandalone) return '<p class="credit">התראות ותזכורות אוטומטיות עובדות רק מהאפליקציה שבמסך הבית: בספארי לוחצים על כפתור השיתוף ואז על ״הוסף למסך הבית״.</p>';
-    if (TVG.canPush) return '<p class="credit">כדי שנזכיר לך גם כשהאפליקציה סגורה צריך התראות.</p><button type="button" class="ghost sm" data-pushon>🔔 הפעלת התראות</button>';
+    if (TVG.canPush) return '<p class="credit">כדי שנזכיר לך גם כשהאפליקציה סגורה צריך התראות.</p><button type="button" class="ghost sm" data-pushon><i class="i i-bell"></i> הפעלת התראות</button>';
     return '<p class="credit">המכשיר הזה לא תומך בהתראות, ולכן לא נוכל להזכיר אוטומטית.</p>';
   }
   function scopeChips() {
@@ -298,7 +298,7 @@
   }
   function draw() {
     var f = fakeF(), nx = nextOf(f, 3, true), first = nextOf(f, 1)[0];
-    var h = "<h2>📺 " + bd(FS.title) + "</h2>";
+    var h = "<h2><i class='i i-repeat'></i> " + bd(FS.title) + "</h2>";
     h += '<div class="meta">' + (first ? "<span>הפרק הבא: " + esc(when(first.p)) + " · " + bd(TVG.chName(first.c.id)) + "</span>" : "<span>אין עכשיו שידורים בלוח</span>") + "</div>";
     h += '<div class="lbl">אילו שידורים?</div><div class="chips lp" role="group" aria-label="אילו שידורים">' +
       '<button type="button" class="chip" data-folmode="new" aria-pressed="' + (FS.mode !== "all") + '">רק פרקים חדשים</button>' +
@@ -306,14 +306,14 @@
     h += scopeChips() + leadChips();
     if (nx.length) {
       h += '<div class="lbl">הפרקים הקרובים</div><ul class="folnext">' + nx.map(function (a) {
-        return '<li><button type="button" class="fskip' + (a.skipped ? " off" : "") + '" data-folskip="' + a.ts + '" aria-label="' + (a.skipped ? "החזרת הפרק" : "דילוג על הפרק הזה") + ": " + esc(when(a.p)) + '"><span class="fw">' + esc(when(a.p)) + '</span><span class="fc">' + bd(TVG.chName(a.c.id)) + '</span><span class="ft">' + (a.skipped ? "דילגנו" : a.primary ? "✨ חדש" : "🔁 חוזר") + "</span></button></li>";
+        return '<li><button type="button" class="fskip' + (a.skipped ? " off" : "") + '" data-folskip="' + a.ts + '" aria-label="' + (a.skipped ? "החזרת הפרק" : "דילוג על הפרק הזה") + ": " + esc(when(a.p)) + '"><span class="fw">' + esc(when(a.p)) + '</span><span class="fc">' + bd(TVG.chName(a.c.id)) + '</span><span class="ft">' + (a.skipped ? "דילגנו" : a.primary ? "חדש" : "<i class='i i-replay'></i> חוזר") + "</span></button></li>";
       }).join("") + '</ul><p class="credit">הקשה על פרק מדלגת עליו (ועוד הקשה מחזירה אותו).</p>';
     } else h += '<p class="remnote">אין כרגע ' + (FS.mode === "all" ? "שידורים" : "פרקים חדשים") + " בלוח. נזכיר לך ברגע שיעלו.</p>";
     h += pushNote();
     // הכפתורים נצמדים לתחתית החלון (הרשימה מעליהם גוללת): כפתור ראשי אחד תמיד בהישג אגודל
     h += '<div class="folbar">' + (FS.existing
       ? '<button type="button" class="btn" data-remclose>סיום</button><button type="button" class="ghost" data-folstop>הפסק לעקוב</button>'
-      : '<button type="button" class="btn" data-folgo>📺 לעקוב אחרי הסדרה</button><button type="button" class="ghost" data-remclose>ביטול</button>') + "</div>";
+      : '<button type="button" class="btn" data-folgo><i class="i i-repeat"></i> לעקוב אחרי הסדרה</button><button type="button" class="ghost" data-remclose>ביטול</button>') + "</div>";
     show(h);
   }
   function applyTo(f) { var x = fakeF(); f.mode = FS.mode; f.lead = FS.lead; f.dbl = FS.dbl && FS.lead > 0 ? 1 : 0; if (!f.dbl) delete f.dbl; f.ch = x.ch; f.chn = x.ch ? TVG.chName(x.ch) : ""; f.chs = x.chs; f.skip = FS.skip.slice(-MAX_SKIP); f.u = Date.now(); }
@@ -364,19 +364,19 @@
   // ---------------- נקודות כניסה ----------------
   function eligible(title) { if (!TVG.by || !seriesKey(title)) return false; var i = info(title, null); return i.n >= 2 && !i.generic; }
   TVG.folEligible = eligible;
-  // בחלון התזכורת של תוכנית: אפשרות משנית כשהתוכנית שייכת לסדרה עם 2+ שידורים קרובים (לא כותרת כללית)
+  // בחלון התזכורת של תוכנית: אריח כשהתוכנית שייכת לסדרה עם 2+ שידורים קרובים (לא כותרת כללית)
   function folOpt(p, cid) {
     if (!p || !eligible(p.title)) return "";
     var k = seriesKey(p.title);
-    return folFind(k) ? '<button type="button" class="ghost" data-folopen="' + esc(k) + '">✓ במעקב · ניהול</button>'
-      : '<button type="button" class="ghost" data-folnew="' + esc(seriesTitle(p.title)) + '" data-folch0="' + esc(cid || "") + '">📺 לעקוב אחרי כל הפרקים</button>';
+    return folFind(k) ? '<button type="button" class="tile" data-folopen="' + esc(k) + '" aria-label="במעקב, ניהול המעקב"><i class="i i-check"></i><span>במעקב</span></button>'
+      : '<button type="button" class="tile" data-folnew="' + esc(seriesTitle(p.title)) + '" data-folch0="' + esc(cid || "") + '" aria-label="לעקוב אחרי כל הפרקים"><i class="i i-repeat"></i><span>מעקב</span></button>';
   }
   // שורה אחת לכל סדרה בלשונית התזכורות
   function folRows() {
     var fs = active(); if (!fs.length || !TVG.by) return "";
-    return '<h2 class="sech">📺 סדרות במעקב</h2>' + fs.map(function (f) {
+    return '<h2 class="sech"><i class="i i-repeat"></i> סדרות במעקב</h2>' + fs.map(function (f) {
       var n = nextOf(f, 1)[0];
-      return '<div class="srow folrow"><button type="button" class="go" data-folopen="' + esc(f.k) + '" aria-label="ניהול המעקב אחרי ' + esc(f.title) + '"><span class="time" aria-hidden="true">📺</span><span class="ttl">' + bd(f.title) +
+      return '<div class="srow folrow"><button type="button" class="go" data-folopen="' + esc(f.k) + '" aria-label="ניהול המעקב אחרי ' + esc(f.title) + '"><span class="time" aria-hidden="true"><i class="i i-repeat"></i></span><span class="ttl">' + bd(f.title) +
         '<br><span class="sub">' + (n ? "הפרק הבא: " + esc(when(n.p)) + " · " + bd(TVG.chName(n.c.id)) : "אין עכשיו שידורים בלוח") + "</span></span></button></div>";
     }).join("");
   }

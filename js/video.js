@@ -32,15 +32,18 @@
   function ytWatch(k) { return "https://www.youtube.com/watch?v=" + encodeURIComponent(k); }
   function ytSearch(q) { return "https://www.youtube.com/results?search_query=" + encodeURIComponent(q); }
 
-  TVG.vidBtn = function (p, cid) {
+  // tile = אריח בתפריט התוכנית (reminder-sheet.js); אחרת כפתור מתחת לשיתוף
+  function lbl(t, tile) { return '<i class="i i-play"></i>' + (tile ? "<span>" + t + "</span>" : " " + t); }
+  TVG.vidBtn = function (p, cid, tile) {
     if (!p || !p.title) return "";
-    if (p.u && /^\/content\/kan\/[\w-]+\/p-\d+\/$/.test(p.u)) return '<a class="ghost vid" href="' + esc(KAN + p.u) + '" target="_blank" rel="noopener">▶ לדף התוכנית בכאן</a>';
+    var A = '<a class="' + (tile ? "tile vid" : "ghost vid") + '" target="_blank" rel="noopener" href="';
+    if (p.u && /^\/content\/kan\/[\w-]+\/p-\d+\/$/.test(p.u)) return A + esc(KAN + p.u) + '"' + (tile ? ' aria-label="לדף התוכנית בכאן"' : "") + ">" + lbl(tile ? "לדף בכאן" : "לדף התוכנית בכאן", tile) + "</a>";
     var q = clean(p.title); if (q.length < 2) return "";
     var c = chOf(cid), kan = isKan(c), got = C[q];
-    if (got && got.yt) return '<a class="ghost vid" href="' + esc(ytWatch(got.yt)) + '" target="_blank" rel="noopener">▶ טריילר</a>';
+    if (got && got.yt) return A + esc(ytWatch(got.yt)) + '">' + lbl("טריילר", tile) + "</a>";
     var look = !kan && got === undefined && wantTrailer(p, cid), y = look ? yearOf(p, c) : "";
-    return '<a class="ghost vid" href="' + esc(ytSearch((kan ? "כאן 11 " : "") + q)) + '" target="_blank" rel="noopener"' +
-      (look ? ' data-vidq="' + esc(q) + '" data-vidy="' + esc(y) + '"' : "") + ">🔎 ביוטיוב</a>";
+    return A + esc(ytSearch((kan ? "כאן 11 " : "") + q)) + '"' + (tile ? ' aria-label="חיפוש ביוטיוב"' : "") +
+      (look ? ' data-vidq="' + esc(q) + '" data-vidy="' + esc(y) + '"' : "") + ">" + lbl(tile ? "יוטיוב" : "ביוטיוב", tile) + "</a>";
   };
 
   // בדיקה מול השרת רק לכפתור שנראה על המסך (לא לכל תוכנית בלוח)
@@ -54,7 +57,7 @@
       Array.prototype.forEach.call(document.querySelectorAll("[data-vidq]"), function (a) {
         if (a.getAttribute("data-vidq") !== q) return;
         a.removeAttribute("data-vidq");
-        if (C[q].yt) { a.href = ytWatch(C[q].yt); if (a.classList.contains("ic")) { a.textContent = "▶"; a.setAttribute("aria-label", "טריילר"); } else a.textContent = "▶ טריילר"; } // ic: סמל בלבד (dayscreen.js)
+        if (C[q].yt) { a.href = ytWatch(C[q].yt); if (a.classList.contains("ic")) a.setAttribute("aria-label", "טריילר"); else { a.removeAttribute("aria-label"); a.innerHTML = lbl("טריילר", a.classList.contains("tile")); } } // ic: סמל בלבד (dayscreen.js)
       });
     }).catch(function () { delete pend[q]; });
   }

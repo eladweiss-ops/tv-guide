@@ -5,11 +5,18 @@
   var $ = TVG.$, esc = TVG.esc;
   TVG.pill = pill;
 
+  // סמל בתחילת ההודעה: הקריאות כותבות אימוג'י קצר ("⏰ נזכיר לך…"), והוא מוצג כסמל קו באותו צבע של הטקסט (css/icons.css). אימוג'י שלא ברשימה יורד
+  var PIC = { "⏰": "alarm", "🔔": "bell", "📺": "repeat", "⭐": "star", "★": "starf", "📤": "share", "🔗": "link", "📋": "copy", "📅": "cal", "💤": "alarm", "👍": "up", "🤔": "maybe", "⚽": "ball", "🌙": "moon", "🍿": "party", "✓": "check" };
+  function lead(t) {
+    var m = /^(⏰|🔔|📺|⭐|★|📤|🔗|📋|📅|💤|👍|🤔|⚽|🌙|🍿|✓|✨)\uFE0F? /.exec(t || "");
+    return m ? (PIC[m[1]] ? '<i class="i i-' + PIC[m[1]] + '"></i> ' : "") + esc(t.slice(m[0].length)) : esc(t);
+  }
+
   TVG.pillFn = null;
   TVG.pillFn2 = null;
   function pill(t, ms, actLabel, fn, act2, fn2) {
     var el = $("#pill"); TVG.pillFn = fn || null; TVG.pillFn2 = fn2 || null;
-    el.innerHTML = esc(t) + (fn2 ? ' <button type="button" class="pillact" data-pillact2>' + esc(act2) + "</button>" : "") + (fn ? ' <button type="button" class="pillact" data-pillact>' + esc(actLabel || "ביטול") + "</button>" : "");
+    el.innerHTML = "<span>" + lead(t) + "</span>" + (fn2 ? ' <button type="button" class="pillact" data-pillact2>' + lead(act2) + "</button>" : "") + (fn ? ' <button type="button" class="pillact" data-pillact>' + esc(actLabel || "ביטול") + "</button>" : "");
     el.hidden = false; clearTimeout(TVG.pillT); if (ms) TVG.pillT = setTimeout(function () { el.hidden = true; TVG.pillFn = null; }, fn ? Math.max(ms, 4500) : ms);
   }
   // סגירה בלחיצה על המסך שמאחורי החלון, גם בלי להסתמך על המאזין הכללי

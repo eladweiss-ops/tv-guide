@@ -29,7 +29,7 @@
   TVG.aliasAskHtml = function (k) {
     var a = TVG.aliasAsk; if (!a || a.k !== k) return "";
     if (Date.now() - a.at > 600000) { TVG.aliasAsk = null; return ""; }
-    return '<div class="aliask"><span>💡 ' + (a.type === "movie" ? "זה הסרט" : "זו הסדרה") + ' שחיפשת בשם <bdi>״' + esc(a.q) + '״</bdi>?</span><div class="aliasb"><button type="button" class="ghost sm" data-aliasyes>כן, לזכור</button><button type="button" class="ghost sm" data-aliasno>לא</button></div></div>';
+    return '<div class="aliask"><span><i class="i i-bulb"></i> ' + (a.type === "movie" ? "זה הסרט" : "זו הסדרה") + ' שחיפשת בשם <bdi>״' + esc(a.q) + '״</bdi>?</span><div class="aliasb"><button type="button" class="ghost sm" data-aliasyes>כן, לזכור</button><button type="button" class="ghost sm" data-aliasno>לא</button></div></div>';
   };
   document.addEventListener("click", function (e) {
     var t = e.target; if (!t || !t.closest) return;
@@ -142,10 +142,10 @@
   // ---- תג זמינות ----
   // תג "📺 משודר בערוץ": כפתור שפותח את השידור בלוח (חלון התזכורת): שתי הקשות לתזכורת. data-nfair = מזהה ערוץ|זמן התחלה
   function airBtn(x, a, big) {
-    return '<button type="button" class="nfb' + (big ? " big" : "") + ' tv" data-nfair="' + esc(a.c.id + "|" + a.p.s.getTime()) + '" aria-label="משודר בערוץ ' + esc(a.c.name) + ', פתיחה בלוח">📺 משודר בערוץ <bdi>' + esc(a.c.name) + "</bdi> · " + esc(whenTxt(a.p.s)) + "</button>";
+    return '<button type="button" class="nfb' + (big ? " big" : "") + ' tv" data-nfair="' + esc(a.c.id + "|" + a.p.s.getTime()) + '" aria-label="משודר בערוץ ' + esc(a.c.name) + ', פתיחה בלוח"><i class="i i-tv"></i> משודר בערוץ <bdi>' + esc(a.c.name) + "</bdi> · " + esc(whenTxt(a.p.s)) + "</button>";
   }
   function badge(x) {
-    var sv = (x.nf ? '<span class="nfb nf"><i>▶</i>בנטפליקס</span>' : "") + (x.ds ? '<span class="nfb ds"><i>▶</i>בדיסני+</span>' : "");
+    var sv = (x.nf ? '<span class="nfb nf"><i class="i i-play"></i>בנטפליקס</span>' : "") + (x.ds ? '<span class="nfb ds"><i class="i i-play"></i>בדיסני+</span>' : "");
     if (sv) return sv;
     var a = airing(x);
     if (a) return airBtn(x, a, false);
@@ -155,8 +155,8 @@
   // בדף התוכן: כל מה שנכון (נטפליקס, ערוץ), ושירותים אחרים כמידע בלבד
   function availHtml(x) {
     var h = "";
-    if (TVG.nfIsNf(x)) h += '<span class="nfb big nf"><i>▶</i>זמין בנטפליקס</span>';
-    if (TVG.nfIsDs(x)) h += '<span class="nfb big ds"><i>▶</i>זמין בדיסני+</span>';
+    if (TVG.nfIsNf(x)) h += '<span class="nfb big nf"><i class="i i-play"></i>זמין בנטפליקס</span>';
+    if (TVG.nfIsDs(x)) h += '<span class="nfb big ds"><i class="i i-play"></i>זמין בדיסני+</span>';
     var a = airing(x);
     if (a) h += airBtn(x, a, true);
     if (!h) h = '<span class="nfb big no">לא זמין כרגע בנטפליקס</span>';
@@ -167,7 +167,7 @@
   // ---- תוצאות ----
   // הכרטיס הוא div (תג הערוץ הוא כפתור נפרד; כפתור בתוך כפתור אסור): אזור ראשי = כפתור, התג בשורה משלו מתחתיו
   function img(u, alt) { return u ? '<img loading="lazy" decoding="async" alt="' + esc(alt) + '" src="' + esc(u) + '">' : ""; }
-  function posterSp(x) { return '<span class="nfp' + (x.poster ? "" : " er") + '">' + img(x.poster, "פוסטר: " + x.title) + '<span class="nfph" aria-hidden="true">🎬</span></span>'; }
+  function posterSp(x) { return '<span class="nfp' + (x.poster ? "" : " er") + '">' + img(x.poster, "פוסטר: " + x.title) + '<span class="nfph" aria-hidden="true"><i class="i i-film"></i></span></span>'; }
   function row(x, n) {
     var meta = [x.type === "tv" ? "סדרה" : "סרט", x.year ? String(x.year) : ""].filter(Boolean).map(function (s) { return "<bdi>" + esc(s) + "</bdi>"; }).join(" · ");
     return '<div class="nfx"><button type="button" class="nfxo" data-nfopen="' + esc(x.k) + '">' + (n ? '<i class="nfxn" aria-hidden="true">' + n + "</i>" : "") + posterSp(x) +
@@ -179,7 +179,7 @@
   }
   function person(p) {
     var items = p.keys.map(function (k) { return TVG.nfX[k]; }).filter(Boolean);
-    return '<div class="nfpr"><div class="nfprh"><span class="nfpf' + (p.photo ? "" : " er") + '">' + img(p.photo, p.name) + '<span aria-hidden="true">👤</span></span><span class="nfprt"><b><bdi>' + esc(p.name) + "</bdi></b>" +
+    return '<div class="nfpr"><div class="nfprh"><span class="nfpf' + (p.photo ? "" : " er") + '">' + img(p.photo, p.name) + '<span aria-hidden="true"><i class="i i-user"></i></span></span><span class="nfprt"><b><bdi>' + esc(p.name) + "</bdi></b>" +
       (p.dept ? '<span class="nfxm">' + esc(p.dept) + "</span>" : "") + '</span></div><div class="nfrow">' + items.map(mini).join("") + "</div></div>";
   }
 
@@ -226,13 +226,13 @@
     var r = cache[key];
     if (!r) {
       if (S.key !== key) { S.key = key; S.state = "loading"; schedule(key); }
-      if (S.state === "err" || S.state === "rate") return { state: "err", html: '<section class="nfsec nfrs gst"><h2 class="sech">🎬 בסטרימינג</h2><p class="none">' + (S.state === "rate" ? "יותר מדי חיפושים. רגע ונסו שוב." : "החיפוש בסטרימינג לא זמין כרגע.") + ' <button type="button" class="linkb" data-nfretry>נסו שוב</button></p></section>' };
-      return { state: "loading", html: '<section class="nfsec nfrs gst"><h2 class="sech">🎬 בסטרימינג</h2><div class="nfload" role="status"><i class="nfsp" aria-hidden="true"></i>מחפשים בנטפליקס, בדיסני+ ובשאר השירותים…</div></section>' };
+      if (S.state === "err" || S.state === "rate") return { state: "err", html: '<section class="nfsec nfrs gst"><h2 class="sech"><i class="i i-film"></i> בסטרימינג</h2><p class="none">' + (S.state === "rate" ? "יותר מדי חיפושים. רגע ונסו שוב." : "החיפוש בסטרימינג לא זמין כרגע.") + ' <button type="button" class="linkb" data-nfretry>נסו שוב</button></p></section>' };
+      return { state: "loading", html: '<section class="nfsec nfrs gst"><h2 class="sech"><i class="i i-film"></i> בסטרימינג</h2><div class="nfload" role="status"><i class="nfsp" aria-hidden="true"></i>מחפשים בנטפליקס, בדיסני+ ובשאר השירותים…</div></section>' };
     }
     var ks = [], seen = {};
     (r.collection ? r.collection.keys : []).concat(r.titles, r.brand ? r.brand.keys : []).forEach(function (k) { var x = TVG.nfX[k]; if (!seen[k] && x && (x.nf || x.ds || (x.others && x.others.length))) { seen[k] = 1; ks.push(k); } }); // רק מה שזמין בשירות כלשהו (שידורים בטלוויזיה כבר למעלה)
     if (!ks.length) return { html: "", state: r.partial ? "err" : "empty" }; // חלקית: לא קובעים "לא מצאנו"
-    return { state: "ok", html: '<section class="nfsec nfrs gst"><h2 class="sech">🎬 בסטרימינג</h2>' + viaHtml(r, q) +
+    return { state: "ok", html: '<section class="nfsec nfrs gst"><h2 class="sech"><i class="i i-film"></i> בסטרימינג</h2>' + viaHtml(r, q) +
       '<div class="nfxl">' + ks.slice(0, GMAX).map(function (k) { return row(TVG.nfX[k]); }).join("") + "</div></section>" };
   }
 

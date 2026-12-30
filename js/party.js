@@ -93,10 +93,10 @@
   cutOld();
 
   // ---- כפתורי כניסה ----
-  function nfBtn() { return '<button type="button" class="ghost" data-ptynf>🍿 ערב צפייה</button>'; } // 🍿 ערב צפייה (netflix.js barHtml)
+  function nfBtn() { return '<button type="button" class="ghost" data-ptynf><i class="i i-party"></i> ערב צפייה</button>'; } // 🍿 ערב צפייה (netflix.js barHtml)
   function tvBtn(p, cid) { // 🍿 ערב צפייה (reminder-sheet.js openRem). תוכנית שנגמרה: לא מציעים
     if (!cid || TVG.ilTs(p.e) <= Date.now() || TVG.ilTs(p.s) < Date.now() - GO_BEFORE) return "";
-    return '<button type="button" class="ghost shbtn" data-ptytv="' + esc(cid) + "|" + p.s.getTime() + '">🍿 קביעת ערב צפייה</button>';
+    return '<button type="button" class="tile" data-ptytv="' + esc(cid) + "|" + p.s.getTime() + '" aria-label="קביעת ערב צפייה"><i class="i i-party"></i><span>ערב צפייה</span></button>';
   }
   function srcNf(x, key) {
     var d = TVG.nfSvc(x) === "disney", lk = TVG.nfLinkOf(x), l = RE_NF.test(lk || "") && (d ? TVG.nfIsDs(x) : TVG.nfIsNf(x)) ? lk : "";
@@ -136,16 +136,16 @@
     return h;
   }
   function paintCreate() {
-    var s = CR.src, h = '<h2>🍿 קביעת ערב צפייה</h2><p class="shsub">' + bdi(s.title) + "</p>";
+    var s = CR.src, h = '<h2><i class="i i-party"></i> קביעת ערב צפייה</h2><p class="shsub">' + bdi(s.title) + "</p>";
     h += '<div class="lbl">מתי?</div>';
-    if (s.at) h += '<p class="pty-fix"><span>🗓</span><span><b>' + esc(whenTxt(s.at)) + "</b> · " + bdi(TVG.bidi(s.ch)) + ' <small>(שעת השידור)</small></span></p>';
+    if (s.at) h += '<p class="pty-fix"><span><i class="i i-cal"></i></span><span><b>' + esc(whenTxt(s.at)) + "</b> · " + bdi(TVG.bidi(s.ch)) + ' <small>(שעת השידור)</small></span></p>';
     else h += whenChips();
     h += '<div class="lbl">איפה?</div><div class="chips lp" role="group" aria-label="איפה">' +
-      '<button type="button" class="chip" data-ptyplace="home" aria-pressed="' + (CR.place === "home") + '">🏠 אצלי</button>' +
-      '<button type="button" class="chip" data-ptyplace="each" aria-pressed="' + (CR.place === "each") + '">🛋 כל אחד מהבית</button></div>';
+      '<button type="button" class="chip" data-ptyplace="home" aria-pressed="' + (CR.place === "home") + '"><i class="i i-home"></i> אצלי</button>' +
+      '<button type="button" class="chip" data-ptyplace="each" aria-pressed="' + (CR.place === "each") + '"><i class="i i-sofa"></i> כל אחד מהבית</button></div>';
     h += '<label class="lbl" for="ptyName">השם הפרטי שלך (יופיע בהזמנה)</label><input id="ptyName" class="pin" type="text" maxlength="24" autocomplete="given-name" placeholder="למשל: אלעד" value="' + esc(CR.name) + '">';
     h += '<p class="shsub">בערך ככה זה ייראה</p><div id="ptyPrev">' + bubble() + "</div>";
-    h += '<button type="button" class="btn wa" data-ptysend>🟢 שליחה בוואטסאפ</button><button type="button" class="ghost shcopy" data-ptycopy>העתקת קישור</button>';
+    h += '<button type="button" class="btn wa" data-ptysend><i class="i i-chat"></i> שליחה בוואטסאפ</button><button type="button" class="ghost shcopy" data-ptycopy>העתקת קישור</button>';
     $("#ptyBody").innerHTML = h;
   }
   function openCreate(src) {
@@ -199,29 +199,29 @@
   function names(rs, ans) { return rs.filter(function (r) { return r.ans === ans; }).map(function (r) { return '<span class="pty-nm">' + bdi(r.name) + "</span>"; }).join(""); }
   function whoHtml(v) { // אורח: מי בפנים
     var rs = v.rsvps || [], y = names(rs, "yes"), m = names(rs, "maybe"), n = v.counts ? v.counts.no : 0, h = "";
-    if (y) h += '<div class="pty-grp"><b>👍 בפנים (' + v.counts.yes + ')</b><div class="pty-nms">' + y + "</div></div>";
-    if (m) h += '<div class="pty-grp"><b>🤔 אולי (' + v.counts.maybe + ')</b><div class="pty-nms">' + m + "</div></div>";
+    if (y) h += '<div class="pty-grp"><b><i class="i i-up"></i> בפנים (' + v.counts.yes + ')</b><div class="pty-nms">' + y + "</div></div>";
+    if (m) h += '<div class="pty-grp"><b><i class="i i-maybe"></i> אולי (' + v.counts.maybe + ')</b><div class="pty-nms">' + m + "</div></div>";
     if (n) h += '<p class="credit">' + n + " לא הפעם</p>";
     return h || '<p class="none">עדיין אף אחד לא ענה. אפשר להיות הראשונים 🙂</p>';
   }
   function hostWho(v) { // מארח: כל התשובות עם הסרה
     var rs = v.rsvps || [];
     if (!rs.length) return '<p class="none">עדיין אין תשובות. שלחו את ההזמנה בוואטסאפ ונעדכן כאן.</p>';
-    var c = v.counts, h = '<div class="pty-cnt">👍 ' + c.yes + " · 🤔 " + c.maybe + (c.no ? " · לא הפעם " + c.no : "") + "</div>";
+    var c = v.counts, h = '<div class="pty-cnt"><i class="i i-up"></i> ' + c.yes + " · <i class='i i-maybe'></i> " + c.maybe + (c.no ? " · לא הפעם " + c.no : "") + "</div>";
     return h + rs.map(function (r) {
-      return '<div class="pty-rr"><span class="pty-rn">' + (r.ans === "yes" ? "👍" : r.ans === "maybe" ? "🤔" : "✖️") + " " + bdi(r.name) + '</span><button type="button" class="ghost sm" data-ptyrm="' + esc(r.rid || "") + '" data-n="' + esc(r.name) + '" aria-label="הסרת ' + esc(r.name) + ' מהרשימה">הסרה</button></div>';
+      return '<div class="pty-rr"><span class="pty-rn">' + (r.ans === "yes" ? "<i class='i i-up'></i>" : r.ans === "maybe" ? "<i class='i i-maybe'></i>" : "<i class='i i-x'></i>") + " " + bdi(r.name) + '</span><button type="button" class="ghost sm" data-ptyrm="' + esc(r.rid || "") + '" data-n="' + esc(r.name) + '" aria-label="הסרת ' + esc(r.name) + ' מהרשימה">הסרה</button></div>';
     }).join("");
   }
   function inWindow(at) { var n = Date.now(); return n >= at - GO_BEFORE && n <= at + GO_AFTER; }
   function paintHost() {
     var p = mine(HS.id), v = HS.v || PC[HS.id]; if (!p) return;
     var at = p.at, where = p.place === "home" ? "אצלי" : "כל אחד מהבית";
-    var h = "<h2>🍿 ערב צפייה</h2><p class=\"shsub\">" + bdi(p.title) + '</p><div class="meta"><span>' + esc(whenTxt(at)) + "</span><span>" + esc(where) + "</span></div>";
+    var h = "<h2><i class='i i-party'></i> ערב צפייה</h2><p class=\"shsub\">" + bdi(p.title) + '</p><div class="meta"><span>' + esc(whenTxt(at)) + "</span><span>" + esc(where) + "</span></div>";
     h += v ? hostWho(v) : '<p class="none">טוענים את התשובות…</p>';
     if (HS.askCancel) h += '<div class="confirm"><span>לבטל את הערב?</span><button type="button" class="btn sm danger" data-ptycancelyes>כן, לבטל</button><button type="button" class="ghost sm" data-ptycancelno>להשאיר</button></div>';
     else {
-      if (inWindow(at) && !(v && v.cancelled)) h += '<button type="button" class="btn" data-ptygo>🍿 פליי: <bdi dir="ltr">3, 2, 1</bdi></button>';
-      h += '<button type="button" class="ghost wag" data-ptyresend>🟢 שליחה שוב בוואטסאפ</button><button type="button" class="ghost" data-ptycancel>ביטול הערב</button><button type="button" class="ghost" data-ptyclosehost>סגירה</button>';
+      if (inWindow(at) && !(v && v.cancelled)) h += '<button type="button" class="btn" data-ptygo><i class="i i-party"></i> פליי: <bdi dir="ltr">3, 2, 1</bdi></button>';
+      h += '<button type="button" class="ghost wag" data-ptyresend><i class="i i-chat"></i> שליחה שוב בוואטסאפ</button><button type="button" class="ghost" data-ptycancel>ביטול הערב</button><button type="button" class="ghost" data-ptyclosehost>סגירה</button>';
     }
     h += '<p class="credit">ה-<bdi dir="ltr">3, 2, 1</bdi> מגיע בהתראה רק למי שהתקין את האפליקציה במסך הבית והפעיל התראות; מי שפתח את הקישור בדפדפן רואה אותו כשהדף פתוח אצלו.' + (v && v.host && v.host.push === false ? " כדי לקבל התראה כשמישהו עונה, הפעילו התראות בהגדרות." : "") + "</p>";
     $("#ptyBody").innerHTML = h;
@@ -296,15 +296,15 @@
     if (!v) return "";
     var y = v.counts.yes, m = v.counts.maybe;
     if (!y && !m) return "עדיין אין תשובות";
-    return "👍 " + y + " · 🤔 " + m;
+    return "<i class='i i-up'></i> " + y + " · <i class='i i-maybe'></i> " + m;
   }
   function rows() {
     var n = Date.now(), L = PL.filter(function (p) { return p.at + GO_AFTER > n; }).sort(function (a, b) { return a.at - b.at; });
     refresh();
     if (!L.length) return "";
-    return '<h2 class="sech">🍿 ערבי צפייה</h2>' + L.map(function (p) {
+    return '<h2 class="sech"><i class="i i-party"></i> ערבי צפייה</h2>' + L.map(function (p) {
       var w = ilWall(p.at), c = countTxt(PC[p.id]);
-      return '<div class="srow k-ent"><button type="button" class="go" data-party="' + esc(p.id) + '"><span class="time">' + hhmm(w) + '</span><span class="ttl">🍿 ' + bdi(p.title) + '<br><span class="sub">ערב צפייה · ' + esc(dayShort(w)) + (c ? " · " + esc(c) : "") + "</span></span></button></div>";
+      return '<div class="srow k-ent"><button type="button" class="go" data-party="' + esc(p.id) + '"><span class="time">' + hhmm(w) + '</span><span class="ttl"><i class="i i-party"></i> ' + bdi(p.title) + '<br><span class="sub">ערב צפייה · ' + esc(dayShort(w)) + (c ? " · " + esc(c) : "") + "</span></span></button></div>";
     }).join("");
   }
   var vRems0 = TVG.vRems;
@@ -319,19 +319,19 @@
   var GV = null; // {id, v, ans, busy, safari, tick, name}
   var poll = 0;
   function whereTxt(v) { return v.place === "home" ? (v.host.name ? "אצל " + v.host.name : "אצל המארח") : "כל אחד מהבית"; }
-  function topBar() { return '<div class="lnd-top"><span class="lnd-brand">📺 זפזופ</span><button type="button" class="glass round lnd-x" data-ptyclose aria-label="סגירה">✕</button></div>'; }
+  function topBar() { return '<div class="lnd-top"><span class="lnd-brand"><i class="i i-tv"></i> זפזופ</span><button type="button" class="glass round lnd-x" data-ptyclose aria-label="סגירה">✕</button></div>'; }
   function hasWatch(v) { return v.kind === "nf" && RE_NF.test(v.link || ""); }
   function landBody() {
     var v = GV.v, h = topBar();
     if (!v) {
-      if (GV.err === 404) return h + '<div class="lnd-empty"><div class="lnd-big">🔎</div><h1>לא מצאנו את הערב</h1><p>ייתכן שהקישור לא נכון, או שהערב כבר עבר.</p></div>';
-      return h + '<div class="lnd-empty"><div class="lnd-big">⏳</div><h1>' + (GV.err ? "אין חיבור" : "רגע, טוענים…") + "</h1>" + (GV.err ? "<p>בדקו את החיבור ופתחו שוב את הקישור.</p>" : "") + "</div>";
+      if (GV.err === 404) return h + '<div class="lnd-empty"><div class="lnd-big"><i class="i i-search"></i></div><h1>לא מצאנו את הערב</h1><p>ייתכן שהקישור לא נכון, או שהערב כבר עבר.</p></div>';
+      return h + '<div class="lnd-empty"><div class="lnd-big"><i class="i i-clock"></i></div><h1>' + (GV.err ? "אין חיבור" : "רגע, טוענים…") + "</h1>" + (GV.err ? "<p>בדקו את החיבור ופתחו שוב את הקישור.</p>" : "") + "</div>";
     }
     var over = Date.now() > v.at + GO_AFTER, mn = v.mine || null, a = mn ? mn.ans : "";
-    if (v.cancelled) h += '<div class="lnd-note">❌ הערב בוטל.</div>';
-    else if (over) h += '<div class="lnd-note">⏱ הערב הזה כבר עבר.</div>';
-    var inv = v.host.name ? "🍿 הזמנה מ" + bdi(v.host.name) + " לערב צפייה" : "🍿 הזמנה לערב צפייה";
-    h += '<div class="lnd-hero k-ent pty-hero">' + (v.img ? '<img class="pty-pos" alt="" src="' + esc(v.img) + '">' : '<div class="lnd-em" aria-hidden="true">🍿</div>') +
+    if (v.cancelled) h += '<div class="lnd-note"><i class="i i-x"></i> הערב בוטל.</div>';
+    else if (over) h += '<div class="lnd-note"><i class="i i-clock"></i> הערב הזה כבר עבר.</div>';
+    var inv = v.host.name ? "<i class='i i-party'></i> הזמנה מ" + bdi(v.host.name) + " לערב צפייה" : "<i class='i i-party'></i> הזמנה לערב צפייה";
+    h += '<div class="lnd-hero k-ent pty-hero">' + (v.img ? '<img class="pty-pos" alt="" src="' + esc(v.img) + '">' : '<div class="lnd-em" aria-hidden="true"><i class="i i-party"></i></div>') +
       '<div class="pty-ht"><div class="pty-inv">' + inv + '</div><h1 class="lnd-ttl"><bdi dir="auto">' + esc(v.title) + "</bdi></h1></div></div>";
     // התשובה קודם: זו הפעולה הראשית של הדף, וצריכה להיות על המסך בלי לגלול. שם קודם, ואז הבחירה
     if (!v.cancelled && !over) {
@@ -340,33 +340,33 @@
         '<input id="ptyGName" class="pin" type="text" maxlength="24" autocomplete="given-name" enterkeyhint="done" placeholder="שם פרטי (יופיע ברשימה)" value="' + esc(GV.name) + '">' +
         '<p class="pty-hint" id="ptyHint"' + (pend && !GV.name ? "" : " hidden") + ">רק השם ונשלח</p>" +
         '<div class="pty-h">אתם בפנים?</div><div class="chips pty-chips" role="group" aria-label="התשובה שלכם">' +
-        [["yes", "אני בפנים 👍"], ["maybe", "אולי 🤔"], ["no", "לא הפעם"]].map(function (x) { return '<button type="button" class="chip pty-ans" data-ptyans="' + x[0] + '" aria-pressed="' + (a === x[0] || pend === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" +
+        [["yes", "<i class='i i-up'></i> אני בפנים"], ["maybe", "<i class='i i-maybe'></i> אולי"], ["no", "לא הפעם"]].map(function (x) { return '<button type="button" class="chip pty-ans" data-ptyans="' + x[0] + '" aria-pressed="' + (a === x[0] || pend === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" +
         (a ? '<p class="credit">✓ התשובה נשמרה. אפשר לשנות אותה בכל רגע.</p>' : "") + "</div>";
     }
     var tz = tzDiff(v.at) ? ' <small class="lnd-tz">(שעון ישראל)</small>' : "", w = ilWall(v.at);
-    h += '<div class="lnd-meta glass"><div class="lnd-row"><span class="lnd-ic">🗓</span><span>' + esc(dayShort(w) + " " + w.getDate() + "." + (w.getMonth() + 1)) + "</span></div>" +
-      '<div class="lnd-row"><span class="lnd-ic">🕐</span><span><bdi dir="ltr">' + hhmm(w) + "</bdi>" + tz + "</span></div>" +
-      '<div class="lnd-row"><span class="lnd-ic">📍</span><span>' + bdi(whereTxt(v)) + "</span></div>";
-    if (hasWatch(v)) h += '<div class="lnd-row"><span class="lnd-ic">🎬</span><span>' + (/disneyplus/.test(v.link) ? "בדיסני+" : "בנטפליקס") + '</span><a class="pty-open" href="' + esc(v.link) + '" target="_blank" rel="noopener">פתיחה</a></div>';
-    else if (v.kind === "tv" && v.ch) h += '<div class="lnd-row"><span class="lnd-ic">📺</span><span>בערוץ ' + bdi(TVG.bidi(v.ch)) + "</span></div>";
-    else h += '<div class="lnd-row"><span class="lnd-ic">🎬</span><span>צפייה</span></div>';
+    h += '<div class="lnd-meta glass"><div class="lnd-row"><span class="lnd-ic"><i class="i i-cal"></i></span><span>' + esc(dayShort(w) + " " + w.getDate() + "." + (w.getMonth() + 1)) + "</span></div>" +
+      '<div class="lnd-row"><span class="lnd-ic"><i class="i i-clock"></i></span><span><bdi dir="ltr">' + hhmm(w) + "</bdi>" + tz + "</span></div>" +
+      '<div class="lnd-row"><span class="lnd-ic"><i class="i i-pin"></i></span><span>' + bdi(whereTxt(v)) + "</span></div>";
+    if (hasWatch(v)) h += '<div class="lnd-row"><span class="lnd-ic"><i class="i i-film"></i></span><span>' + (/disneyplus/.test(v.link) ? "בדיסני+" : "בנטפליקס") + '</span><a class="pty-open" href="' + esc(v.link) + '" target="_blank" rel="noopener">פתיחה</a></div>';
+    else if (v.kind === "tv" && v.ch) h += '<div class="lnd-row"><span class="lnd-ic"><i class="i i-tv"></i></span><span>בערוץ ' + bdi(TVG.bidi(v.ch)) + "</span></div>";
+    else h += '<div class="lnd-row"><span class="lnd-ic"><i class="i i-film"></i></span><span>צפייה</span></div>';
     h += "</div>";
     h += '<div class="lnd-meta glass pty-who"><div class="pty-h">מי בפנים</div>' + whoHtml(v) + "</div>";
     if (!v.cancelled && !over && (a === "yes" || a === "maybe")) {
-      h += '<p class="pty-note">' + (mn && mn.push ? "🔔 תקבלו התראה כשמתחילים" : "💡 כדי לקבל את ה-<bdi dir=\"ltr\">3, 2, 1</bdi> בטלפון צריך את האפליקציה במסך הבית עם התראות. בלי זה, משאירים את הדף הזה פתוח כשמתקרבים לשעה והוא יציג את הספירה.") + "</p>";
+      h += '<p class="pty-note">' + (mn && mn.push ? "<i class='i i-bell'></i> תקבלו התראה כשמתחילים" : "<i class='i i-bulb'></i> כדי לקבל את ה-<bdi dir=\"ltr\">3, 2, 1</bdi> בטלפון צריך את האפליקציה במסך הבית עם התראות. בלי זה, משאירים את הדף הזה פתוח כשמתקרבים לשעה והוא יציג את הספירה.") + "</p>";
     }
     return h;
   }
   function landBar() {
     var v = GV.v, guide = '<button type="button" class="lnd-link" data-ptyguide>לכל לוח השידורים</button>';
-    if (!v || v.cancelled || Date.now() > v.at + GO_AFTER) return '<button type="button" class="btn" data-ptyguide>📺 לכל לוח השידורים</button>';
+    if (!v || v.cancelled || Date.now() > v.at + GO_AFTER) return '<button type="button" class="btn" data-ptyguide><i class="i i-tv"></i> לכל לוח השידורים</button>';
     var a = v.mine ? v.mine.ans : "";
     if (!a) return guide;
-    if (a === "no") return '<button type="button" class="btn" data-ptyguide>📺 לכל לוח השידורים</button><button type="button" class="lnd-link" data-ptyclose>סגירה</button>';
-    if (GV.safari) return '<div class="lnd-safari"><b>🧭 פתחו ב-Safari</b><span>הדפדפן הפנימי לא מוסיף ליומן. בתפריט ⋯ בוחרים פתיחה ב-Safari.</span></div><button type="button" class="btn" data-ptycopyl>📋 העתקת הקישור</button>' + guide;
+    if (a === "no") return '<button type="button" class="btn" data-ptyguide><i class="i i-tv"></i> לכל לוח השידורים</button><button type="button" class="lnd-link" data-ptyclose>סגירה</button>';
+    if (GV.safari) return '<div class="lnd-safari"><b><i class="i i-compass"></i> פתחו ב-Safari</b><span>הדפדפן הפנימי לא מוסיף ליומן. בתפריט ⋯ בוחרים פתיחה ב-Safari.</span></div><button type="button" class="btn" data-ptycopyl><i class="i i-copy"></i> העתקת הקישור</button>' + guide;
     var rk = remKey(v), has = TVG.hasRem(rk);
-    return '<button type="button" class="btn" data-ptycal>📅 הוספה ליומן</button>' +
-      (canRem() ? '<button type="button" class="ghost" data-ptyrem>' + (has ? "✓ יש תזכורת · ביטול" : "⏰ תזכורת עם התראה") + "</button>" : "") + guide;
+    return '<button type="button" class="btn" data-ptycal><i class="i i-cal"></i> הוספה ליומן</button>' +
+      (canRem() ? '<button type="button" class="ghost" data-ptyrem>' + (has ? "✓ יש תזכורת · ביטול" : "<i class='i i-alarm'></i> תזכורת עם התראה") + "</button>" : "") + guide;
   }
   // מציירים מחדש רק כשמשהו השתנה: הסקירה כל 2 שניות לא מחליפה כפתורים מתחת לאצבע (ולא מאבדת פוקוס/גלילה)
   var landLast = "";
@@ -489,12 +489,12 @@
   }
   function cdFinal() {
     var v = CD.v, nf = v.kind === "nf" && RE_NF.test(v.link || "");
-    return '<div class="pty-go-in"><div class="pty-big pty-play" aria-live="assertive">▶ פליי!</div><p class="pty-go-t"><bdi dir="auto">' + esc(v.title) + "</bdi></p>" +
-      (nf ? '<a class="btn nfgo" href="' + esc(v.link) + '" target="_blank" rel="noopener">▶ פתיחה ב' + (/disneyplus/.test(v.link) ? "דיסני+" : "נטפליקס") + '</a>' : v.ch ? '<p class="pty-go-ch">📺 עברו לערוץ <bdi>' + esc(TVG.bidi(v.ch)) + "</bdi></p>" : "") +
+    return '<div class="pty-go-in"><div class="pty-big pty-play" aria-live="assertive"><i class="i i-play"></i> פליי!</div><p class="pty-go-t"><bdi dir="auto">' + esc(v.title) + "</bdi></p>" +
+      (nf ? '<a class="btn nfgo" href="' + esc(v.link) + '" target="_blank" rel="noopener"><i class="i i-play"></i> פתיחה ב' + (/disneyplus/.test(v.link) ? "דיסני+" : "נטפליקס") + '</a>' : v.ch ? '<p class="pty-go-ch"><i class="i i-tv"></i> עברו לערוץ <bdi>' + esc(TVG.bidi(v.ch)) + "</bdi></p>" : "") +
       '<button type="button" class="ghost" data-ptygoclose>סגירה</button></div>';
   }
   function cdPaint() {
-    cdBox.innerHTML = '<div class="pty-go-in"><div class="pty-pop" aria-hidden="true">🍿</div><div class="pty-big" id="ptyN" aria-hidden="true"></div><p class="pty-go-t" id="ptyT" role="status">מתכוננים…</p><button type="button" class="ghost" data-ptygoclose>סגירה</button></div>';
+    cdBox.innerHTML = '<div class="pty-go-in"><div class="pty-pop" aria-hidden="true"><i class="i i-party"></i></div><div class="pty-big" id="ptyN" aria-hidden="true"></div><p class="pty-go-t" id="ptyT" role="status">מתכוננים…</p><button type="button" class="ghost" data-ptygoclose>סגירה</button></div>';
   }
   function cdTick() {
     if (!CD) return;

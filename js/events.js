@@ -63,7 +63,8 @@
       document.querySelectorAll("[data-fav]").forEach(function (el) {
         if (el.getAttribute("data-fav") !== ft) return;
         el.setAttribute("aria-pressed", String(on));
-        if (el.classList.contains("star")) el.textContent = on ? "★" : "☆"; else if (el.classList.contains("fav")) el.textContent = on ? "★ במועדפים" : "☆ הוסף למועדפים";
+        var st = '<i class="i i-' + (on ? "starf" : "star") + '"></i>';
+        if (el.classList.contains("star")) el.innerHTML = st; else if (el.classList.contains("fav")) el.innerHTML = st + (on ? " במועדפים" : " הוסף למועדפים");
       });
       if (TVG.tab === "dial" && !TVG.q.trim()) TVG.render();
       TVG.pill(on ? "נוסף למועדפים" : "הוסר מהמועדפים", 1100); return;
@@ -145,7 +146,7 @@
     var sy = t.closest("[data-syn]");
     if (sy) { var bx = document.querySelector('[data-synbox="' + sy.getAttribute("data-syn").replace(/"/g, '\\"') + '"]'); if (bx) { bx.hidden = !bx.hidden; sy.setAttribute("aria-expanded", String(!bx.hidden)); sy.textContent = bx.hidden ? "תקציר" : "סגור"; } return; }
     if (t.closest("a.gsearch")) return;
-    var tg = t.closest("[data-toggle]"); if (tg) { tg.classList.toggle("open"); var ob = tg.querySelector("[data-opentog]"); if (ob) ob.textContent = tg.classList.contains("open") ? "סגירת התקציר" : "📖 תקציר"; return; }
+    var tg = t.closest("[data-toggle]"); if (tg) { tg.classList.toggle("open"); var ob = tg.querySelector("[data-opentog]"); if (ob) ob.innerHTML = tg.classList.contains("open") ? "סגירת התקציר" : '<i class="i i-book"></i> תקציר'; return; }
     if (t.closest("#chBtn") || t.closest("[data-open]")) { TVG.openSheet(true); return; }
     if (t.closest("#done") || t.closest("#scrim")) { TVG.openSheet(false); TVG.render(); return; }
   });

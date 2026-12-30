@@ -207,7 +207,7 @@
   TVG.teamTX = function () { return TX.slice(); };
   TVG.teamMark = function (keys) { var d = false; (keys || []).forEach(function (k) { if (typeof k === "string" && TX.indexOf(k) < 0) { TX.push(k); d = true; } }); if (d) saveTX(); };
   function hasTeam(k) { return TVG.TEAMS.some(function (t) { return tKey(t) === k; }); }
-  function icon(t) { return t && t.sport === "bb" ? "🏀" : "⚽"; }
+  function icon(t) { return t && t.sport === "bb" ? "<i class='i i-bball'></i>" : "<i class='i i-ball'></i>"; }
 
   // ---------- תזכורות אוטומטיות ----------
   // מוסיף תזכורת לכל משחק עתידי שעוד לא טופל. משחק עם תזכורת (גם בערוץ מקביל) מסומן כמטופל. שידור חוזר – אף פעם
@@ -255,17 +255,17 @@
     // כותרת נקייה: שמות מלאים ("ה. בש - ה. תא" -> "הפועל ב״ש - הפועל ת״א"); תג חי/חוזר וענף בשורה המשנית
     var ttl = x.a ? '<span class="tmside">' + bd(niceName(x.a)) + '</span> - <span class="tmside">' + bd(niceName(x.b)) + "</span>" : esc(x.p.title);
     // המשחקים ברשימה הראשית הם השידור הראשון (בדרך כלל חי); שידור חוזר מסומן 📼. סמל הענף לפני היום
-    var tag = live ? '<span class="tagk now">משודר עכשיו</span> ' : x.rr ? '<span class="tagk rr">📼 שידור חוזר</span> ' : "";
-    var spw = x.sp === "bb" ? '<span aria-label="כדורסל">🏀</span> ' : x.sp === "fb" ? '<span aria-label="כדורגל">⚽</span> ' : "";
+    var tag = live ? '<span class="tagk now">משודר עכשיו</span> ' : x.rr ? '<span class="tagk rr"><i class="i i-replay"></i> שידור חוזר</span> ' : "";
+    var spw = x.sp === "bb" ? '<span aria-label="כדורסל"><i class="i i-bball"></i></span> ' : x.sp === "fb" ? '<span aria-label="כדורגל"><i class="i i-ball"></i></span> ' : "";
     var fin = /(^|\s)גמר(\s|:|$)/.test(canon(x.p.title)) ? " · גמר" : "";
     var sub = tag + spw + esc(dayWord(x.p.s, now)) + " · " + bd(x.c.name) + fin + (x.alts && x.alts.length ? " · " + (x.alts.length === 1 ? "גם ב" + bd(x.alts[0].c.name) : "ועוד " + x.alts.length + " ערוצים") : "");
-    var act = live ? "" : '<button type="button" class="rbt' + (on ? " on" : "") + '" data-rem="' + esc(v) + '" aria-label="' + (on ? "יש תזכורת: " : "תזכורת: ") + esc(x.p.title) + '">' + (on ? "✓" : "⏰") + "</button>";
+    var act = live ? "" : '<button type="button" class="rbt' + (on ? " on" : "") + '" data-rem="' + esc(v) + '" aria-label="' + (on ? "יש תזכורת: " : "תזכורת: ") + esc(x.p.title) + '">' + (on ? "✓" : "<i class='i i-alarm'></i>") + "</button>";
     return '<div class="srow tnrow tmrow' + (x.rr ? " tmrr" : "") + '"><button type="button" class="go" data-jump="' + esc(v) + '"><span class="time">' + hhmm(x.p.s) + '</span><span class="ttl">' + ttl + '<br><span class="sub">' + sub + "</span></span></button>" + act + "</div>";
   }
   function teamHtml(now) {
     if (!TVG.TEAMS.length || !TVG.G || TVG.isSample) return "";
     var R = games(TVG.TEAMS, now), G = R.games, one = TVG.TEAMS.length === 1 ? TVG.TEAMS[0] : null;
-    var ttl = one ? icon(one) + " " + bd(one.n) : "⚽ הקבוצות שלי";
+    var ttl = one ? icon(one) + " " + bd(one.n) : "<i class='i i-ball'></i> הקבוצות שלי";
     var fut = G.filter(function (g) { return g.p.s > now; }).length;
     var cnt = G.length ? (G.length === 1 ? "משחק אחד" : G.length + " משחקים") + " בשבוע הקרוב" : "אין משחקים בשבוע הקרוב" + (R.reps.length ? ", רק שידורים חוזרים" : "");
     var h = '<section class="tonight team" aria-label="הקבוצה שלי"><div class="tnhd tmhd"><div><h2 class="sech">' + ttl + '</h2><p class="tncnt">' + cnt + '</p></div><button type="button" class="linkb tmedit" data-teamedit>עריכה</button></div><div class="tnlist">';
@@ -276,7 +276,7 @@
     }
     h += "</div>";
     var more = G.length > SHOW && !OPEN ? '<button type="button" class="linkb tnmore" data-teammore>עוד ' + (G.length - SHOW) + " ›</button>"
-      : R.reps.length && !REPOPEN ? '<button type="button" class="linkb tnmore" data-teamreps>📼 ' + (R.reps.length === 1 ? "שידור חוזר אחד" : R.reps.length + " שידורים חוזרים") + " ›</button>" : "";
+      : R.reps.length && !REPOPEN ? '<button type="button" class="linkb tnmore" data-teamreps><i class="i i-replay"></i> ' + (R.reps.length === 1 ? "שידור חוזר אחד" : R.reps.length + " שידורים חוזרים") + " ›</button>" : "";
     h += more;
     var srv = TVG.srv();
     h += autoSw() + "</section>";
@@ -286,19 +286,19 @@
   }
   TVG.teamHtml = teamHtml;
   function autoSw() {
-    return '<button type="button" class="tmauto" role="switch" aria-checked="' + AUTO + '" data-teamauto><span class="tmal"><b>⏰ להזכיר על כל משחק</b><span>' +
+    return '<button type="button" class="tmauto" role="switch" aria-checked="' + AUTO + '" data-teamauto><span class="tmal"><b><i class="i i-alarm"></i> להזכיר על כל משחק</b><span>' +
       (AUTO && !TVG.srv() ? "צריך להפעיל התראות לטלפון. הקשה כאן להפעלה" : "אוטומטית, גם על משחקים חדשים שיופיעו. בלי שידורים חוזרים") + '</span></span><i class="tmsw" aria-hidden="true"></i></button>';
   }
 
   // ---------- המועדפים: שורת כניסה לבורר ----------
   function teamFavHtml() {
-    var h = '<h2 class="sech">⚽ הקבוצה שלי</h2>';
+    var h = '<h2 class="sech"><i class="i i-ball"></i> הקבוצה שלי</h2>';
     if (TVG.TEAMS.length) {
       var G = TVG.G ? games(TVG.TEAMS, new Date()).games : [];
       h += '<div class="srow"><button type="button" class="go sg" data-teamedit><span class="ttl">' + TVG.TEAMS.map(function (t) { return icon(t) + " " + bd(t.n); }).join(" · ") +
-        '<br><span class="sub">' + (G.length ? (G.length === 1 ? "משחק אחד" : G.length + " משחקים") + " בשבוע הקרוב" : "אין משחקים בשבוע הקרוב") + (AUTO ? " · ⏰ תזכורת אוטומטית" : "") + '</span></span></button></div>';
+        '<br><span class="sub">' + (G.length ? (G.length === 1 ? "משחק אחד" : G.length + " משחקים") + " בשבוע הקרוב" : "אין משחקים בשבוע הקרוב") + (AUTO ? " · <i class='i i-alarm'></i> תזכורת אוטומטית" : "") + '</span></span></button></div>';
       if (T2T_JUST) h += autoSw(); // אחרי "להפוך לקבוצה שלי": המתג של התזכורת האוטומטית, באותו מקום
-    } else h += '<p class="none">בוחרים קבוצה, ונציג בלשונית "היום" את כל המשחקים שלה בשבוע הקרוב.</p><button type="button" class="ghost" data-teamedit>⚽ בחירת קבוצה</button>';
+    } else h += '<p class="none">בוחרים קבוצה, ונציג בלשונית "היום" את כל המשחקים שלה בשבוע הקרוב.</p><button type="button" class="ghost" data-teamedit><i class="i i-ball"></i> בחירת קבוצה</button>';
     return h;
   }
   TVG.teamFavHtml = teamFavHtml;
@@ -313,7 +313,7 @@
   }
   TVG.teamSugHtml = function (topic) {
     var s = teamSug(topic); if (!s) return "";
-    return '<div class="remall tnhint t2t"><button type="button" class="tnhgo" data-t2t="' + esc(topic) + '">⚽ להפוך את ' + bd(s.n) + ' לקבוצה שלי<br><span class="sub">כל המשחקים שלה בשבוע, ותזכורת אוטומטית אם רוצים</span></button><button type="button" class="tnx" data-t2tx="' + esc(s.k) + '" aria-label="לא להציע שוב">✕</button></div>';
+    return '<div class="remall tnhint t2t"><button type="button" class="tnhgo" data-t2t="' + esc(topic) + '"><i class="i i-ball"></i> להפוך את ' + bd(s.n) + ' לקבוצה שלי<br><span class="sub">כל המשחקים שלה בשבוע, ותזכורת אוטומטית אם רוצים</span></button><button type="button" class="tnx" data-t2tx="' + esc(s.k) + '" aria-label="לא להציע שוב">✕</button></div>';
   };
   function favRefresh() { if (!$("#favs").hidden && TVG.favHtml) $("#favBody").innerHTML = TVG.favHtml(); }
   function t2t(topic) {
@@ -330,7 +330,7 @@
 
   // ---------- הבורר (בתוך חלון המועדפים) ----------
   var FROM = "", DET = null, Q = "", ADD_SP = null;
-  var SPN = { fb: "⚽ כדורגל", bb: "🏀 כדורסל", "": "שניהם" };
+  var SPN = { fb: "<i class='i i-ball'></i> כדורגל", bb: "<i class='i i-bball'></i> כדורסל", "": "שניהם" };
   function det() { if (!DET || DET.G !== TVG.G) { DET = detect(new Date()); DET.G = TVG.G; } return DET; }
   function detOf(k) { return det().filter(function (d) { return d.k === k; })[0] || null; }
   function multi(t) { var d = detOf(tKey(t)); return !!(d && d.sp.length > 1) || !!t.sport; }
@@ -352,7 +352,7 @@
     return hint + (h ? '<div class="chips" role="group" aria-label="קבוצות">' + h + "</div>" : "");
   }
   function pickHtml() {
-    return '<h2>⚽ הקבוצה שלי</h2><p class="remnote">נציג את כל המשחקים של הקבוצה בשבוע הקרוב, בכל הערוצים, ונוכל להזכיר לך על כל משחק.</p>' +
+    return '<h2><i class="i i-ball"></i> הקבוצה שלי</h2><p class="remnote">נציג את כל המשחקים של הקבוצה בשבוע הקרוב, בכל הערוצים, ונוכל להזכיר לך על כל משחק.</p>' +
       '<div id="tmSel">' + selHtml() + "</div>" +
       '<input type="search" id="tmFind" placeholder="חיפוש קבוצה, למשל מכבי חיפה" aria-label="חיפוש קבוצה" autocomplete="off" value="' + esc(Q) + '">' +
       '<p class="tmlbl" id="tmLbl">' + (Q ? "תוצאות" : "משחקות השבוע") + '</p><div id="tmSug">' + sugHtml() + "</div>" +

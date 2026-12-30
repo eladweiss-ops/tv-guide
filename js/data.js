@@ -241,7 +241,7 @@
   function synText(p, cid) {
     if (p.desc) return p.desc.length > 150 ? '<p class="clamp">' + esc(p.desc) + '</p><button type="button" class="moreb" data-more>עוד…</button>' : "<p>" + esc(p.desc) + "</p>";
     var qq = encodeURIComponent(p.title + " " + (cid ? TVG.chName(cid) : "") + " תקציר");
-    return '<p class="none">אין לנו תקציר לתוכנית הזו. <a class="gsearch" href="https://www.google.com/search?q=' + qq + '" target="_blank" rel="noopener">🔎 חיפוש בגוגל</a></p>';
+    return '<p class="none">אין לנו תקציר לתוכנית הזו. <a class="gsearch" href="https://www.google.com/search?q=' + qq + '" target="_blank" rel="noopener"><i class="i i-search"></i> חיפוש בגוגל</a></p>';
   }
   var descHtml = function (p, cid, small) { return synText(p, cid) + TVG.remBtn(p, cid, small) + (cid ? TVG.favBtn(p) + TVG.shareBtn(p, cid) : ""); };
   TVG.descHtml = descHtml;

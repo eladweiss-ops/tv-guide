@@ -276,8 +276,9 @@
   .lpsel select { -webkit-appearance: none; appearance: none; width: 94px; min-height: 40px; height: 40px; margin: 0; padding: 0 10px 0 22px; border: 0; border-radius: 999px;
     font: inherit; font-size: .9rem; font-weight: 500; line-height: 40px; color: inherit; background: var(--soft); text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
   .lpsel::after { content: "▾"; position: absolute; left: 9px; top: 50%; transform: translateY(-50%); font-size: .8rem; opacity: .75; pointer-events: none; }
-  .lpsel.on select { background: var(--accent); color: var(--accent-ink); }
-  .lpsel.on::after { color: var(--accent-ink); opacity: 1; }
+  .lpsel.on select { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--ink); font-weight: 700; }
+  .lpsel.on::after { color: var(--ink); opacity: 1; }
+  .ldot { color: var(--live); }
   .lpcustom { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
   .lpcustom[hidden] { display: none; }
   .lpcustom .btn { flex: none; width: auto; margin: 0; padding: 0 18px; }

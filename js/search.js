@@ -146,7 +146,7 @@
     if (series) { var nNew = hits.filter(function (x) { return !x.rr; }).length, nRr = hits.length - nNew; if (TVG.sKind === "new") hits = hits.filter(function (x) { return !x.rr; }); else if (TVG.sKind === "rerun") hits = hits.filter(function (x) { return x.rr; }); }
     var h = favBanner() + '<div class="chips" role="group" aria-label="היקף חיפוש"><button type="button" class="chip" data-scope="all" aria-pressed="' + (TVG.scope === "all") + '">כל הלוח</button><button type="button" class="chip" data-scope="mine" aria-pressed="' + (TVG.scope === "mine") + '">הערוצים שלי</button>' +
       (TVG.qExact ? '<button type="button" class="chip xchip" data-clearx="1" aria-label="ביטול הבחירה">' + esc(TVG.qExact) + " ✕</button>" : "") + "</div>" +
-      '<div class="chips" role="group" aria-label="מתי">' + [["all", "הכל"], ["live", "● משודר עכשיו"], ["today", "הערב"], ["week", "השבוע"]].map(function (w) { return '<button type="button" class="chip" data-when="' + w[0] + '" aria-pressed="' + (TVG.sWhen === w[0]) + '">' + w[1] + "</button>"; }).join("") + "</div>";
+      '<div class="chips" role="group" aria-label="מתי">' + [["all", "הכל"], ["live", '<span class="ldot">●</span> משודר עכשיו'], ["today", "הערב"], ["week", "השבוע"]].map(function (w) { return '<button type="button" class="chip" data-when="' + w[0] + '" aria-pressed="' + (TVG.sWhen === w[0]) + '">' + w[1] + "</button>"; }).join("") + "</div>";
     var topicRow = function (tt) {
       var fol = isTopic(tt);
       return '<div class="remall follow"><span>' + (fol ? "<i class='i i-starf'></i> במועדפים: כל מה שמזכיר את \"" + esc(tt) + "\"" : "<i class='i i-star'></i> להוסיף למועדפים כל מה שמזכיר את \"" + esc(tt) + "\"? בשם או בתקציר") + "</span>" +
@@ -197,7 +197,7 @@
         TVG.synBtn(v) + '<button type="button" class="rbt' + (TVG.hasRem(v) ? " on" : "") + '" data-rem="' + esc(v) + '" aria-label="תזכורת: ' + esc(x.p.title) + '">' + (TVG.hasRem(v) ? "✓" : "<i class='i i-alarm'></i>") + "</button></div>" + TVG.synBox(v, x.p, x.c.id);
     };
     var cap = 80;
-    if (g1.length) h += '<h2 class="sech">● משודר עכשיו (' + g1.length + ")</h2>" + g1.slice(0, cap).map(row).join("");
+    if (g1.length) h += '<h2 class="sech"><span class="ldot">●</span> משודר עכשיו (' + g1.length + ")</h2>" + g1.slice(0, cap).map(row).join("");
     if (gl.length) h += '<h2 class="sech"><i class="i i-radio"></i> שידורים ישירים (' + gl.length + ")</h2>" + gl.slice(0, cap).map(row).join("");
     if (g2.length) h += '<h2 class="sech">' + (g1.length || gl.length ? "עוד בהמשך" : "שידורים קרובים") + " (" + g2.length + ")</h2>" + g2.slice(0, cap).map(row).join("");
     h += aux2;

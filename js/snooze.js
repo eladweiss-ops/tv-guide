@@ -56,12 +56,12 @@
       return;
     }
     SZ.ts = x.ts; SZ.end = x.end; SZ.title = x.title; SZ.ch = x.ch; SZ.prog = pr;
-    if (Date.now() >= x.end) { SZ.msg = 1; show(msgHtml(esc(x.title), "התוכנית הזו כבר הסתיימה, אז אין מה להזכיר שוב.", !!pr)); return; }
+    if (Date.now() >= x.end) { SZ.msg = 1; show(msgHtml(esc(TVG.remTtl(x.title)), "התוכנית הזו כבר הסתיימה, אז אין מה להזכיר שוב.", !!pr)); return; }
     var ms = x.ts - Date.now();
     show('<div id="snzRoot" data-k="' + esc(k) + '">' +
       '<div class="snzhd"><div class="snzring" aria-hidden="true"><svg viewBox="0 0 46 46" width="56" height="56"><circle class="tr" cx="23" cy="23" r="' + R + '"></circle><circle class="pg" id="snzPg" cx="23" cy="23" r="' + R + '" stroke-dasharray="' + CIRC.toFixed(2) + '"></circle></svg><b id="snzClk"></b></div>' +
       '<div class="snzwho"><div class="snzst" id="snzSt" role="timer"></div><div class="meta"><span>' + bd(x.ch) + "</span><span>" + hhmm(new Date(x.ts)) + "</span></div></div></div>" +
-      "<h2>" + esc(x.title) + "</h2>" +
+      "<h2>" + esc(TVG.remTtl(x.title)) + "</h2>" +
       '<div class="lbl">להזכיר שוב</div><div class="chips lp" role="group" aria-label="להזכיר שוב בעוד">' + chip(5, "5 דק׳") + chip(10, "10 דק׳") + '<button type="button" class="chip" data-snzm="start" id="snzStart" aria-pressed="false">בהתחלה</button></div>' +
       '<button type="button" class="btn" data-snzgo><i class="i i-alarm"></i> להזכיר שוב</button>' +
       (pr ? '<button type="button" class="ghost" data-snzopen>פתיחה בלוח</button>' : "") + "</div>");

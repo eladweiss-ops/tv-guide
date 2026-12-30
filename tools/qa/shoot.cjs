@@ -192,7 +192,7 @@ function dsFixtureData() {
     const hookPage = () => { page.on("pageerror", (e) => errs.push("pageerror: " + String(e)));
     page.on("console", (m) => { if (m.type() !== "error") return; const u = (m.location() || {}).url || ""; if (/(netflix|disney)\.json/.test(u) || (/api\/backup/.test(u) && /404/.test(m.text())) || ((/api\/snooze$/.test(u) || /api\/nf-search/.test(u)) && /502/.test(m.text())) || (/api\/follow/.test(u) && /403/.test(m.text()))) return; /* follow 403 is injected by the no-push-on-server scenario */ /* snooze 502 is injected by the failure scenario */ /* netflix.json is optional (404 is expected) */ errs.push("console: " + m.text() + " " + u); }); page.on("crash", () => { crashed = true; console.log("  !! renderer crashed", d.name, String(phase)); }); };
     const fresh = async (q) => { await page.goto(base + "index.html" + (q || ""), { waitUntil: "networkidle" }); await page.waitForTimeout(1200); };
-    const snap = async (n) => { total++; await page.screenshot({ path: path.join(OUT, d.name + "_" + n + ".png") }); await audit(n); };
+    const snap = async (n) => { total++; await page.screenshot({ path: path.join(OUT, d.name + "_" + n + ".png") }); if ((await page.evaluate(() => document.body.innerText)).indexOf("<i class") >= 0) errs.push(n + ": icon markup shown as text"); await audit(n); };
     let stepIdx = 0;
     const step = (n, f) => { const i = stepIdx++; if (process.env.TVG_STEPRE && !new RegExp(process.env.TVG_STEPRE).test(n)) return Promise.resolve(); /* הרצה ממוקדת בצעדים לפי שם: הכול בקבוצה 0 */ if (process.env.TVG_STEPRE) { if (phase !== 0) return Promise.resolve(); ran++; return runStep(n, f); } if (phase === "nfs" || Math.floor(i / CHUNK) !== phase) return Promise.resolve(); ran++; return runStep(n, f); };
     const runStep = async (name, fn) => { if (process.env.TVG_LOG) console.log("  step", name); try { await fn(); } catch (e) { failed++; errs.push("step " + name + ": " + e.message.split("\n")[0]); if (process.env.TVG_LOG) console.log("    FAIL", e.message.split("\n").slice(0, 5).join(" | ")); } };
@@ -1639,7 +1639,7 @@ function dsFixtureData() {
       });
       await pt("host-row-sheet", async () => {
         ptyReset({ at: NOWMS + 3 * 3600000 }); await fresh(); await ls({ "tvg.parties": HOSTLS(), "tvg.gid": null }); await fresh(); await page.click('[data-tab="rems"]'); await page.waitForTimeout(1200);
-        const row = await txt('[data-party]'); A(/הסדרה הגדולה/.test(row) && /ערב צפייה/.test(row) && /👍 2 · 🤔 1/.test(row), "host row: " + row);
+        const row = await txt('[data-party]'); A(/הסדרה הגדולה/.test(row) && /ערב צפייה/.test(row) && /2 · +1/.test(row), "host row: " + row);
         await snap("53_pty_host_row");
         await page.click("[data-party]"); await page.waitForTimeout(800); A(await shown("#party"), "host sheet");
         const h = await txt("#party"); A(/דנה/.test(h) && /יוסי/.test(h) && /רון/.test(h) && /שליחה שוב בוואטסאפ/.test(h) && /ביטול הערב/.test(h), "host sheet content"); A(!(await page.$("[data-ptygo]")), "no 3-2-1 button more than an hour before");

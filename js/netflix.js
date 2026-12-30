@@ -417,7 +417,7 @@
   function listHtml(d) {
     var tv = d.types.filter(function (t) { return t === "tv"; }).length, n = d.types.length;
     var what = tv === n ? (n === 1 ? "סדרה" : "סדרות") : tv === 0 ? (n === 1 ? "סרט" : "סרטים") : "סרטים וסדרות";
-    return '<div class="nfl-in"><h2 id="nflT">' + esc(d.title) + '</h2><p class="nfl-n">' + n + " " + what + (listName === "fav" ? " · לחיצה ארוכה להסרה" : "") + '</p><div class="nfgrid">' + d.cards.join("") + "</div></div>";
+    return '<div class="nfl-in"><h2 id="nflT">' + (listName === "fav" ? d.title : esc(d.title)) + '</h2><p class="nfl-n">' + n + " " + what + (listName === "fav" ? " · לחיצה ארוכה להסרה" : "") + '</p><div class="nfgrid">' + d.cards.join("") + "</div></div>";
   }
   function openNfList(name) {
     var d = listData(name); if (!d) return;

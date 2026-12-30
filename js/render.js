@@ -15,7 +15,7 @@
     var isl = "";
     if (!nf && !searching && !picking && !srchOpen) {
       var nowMs = Date.now(), nx = TVG.REMS.filter(function (x) { return x.ts > nowMs && x.ts < TVG.tonightEnd(); })[0];
-      if (nx) { var mm = Math.max(1, Math.round((nx.ts - nowMs) / 60000)); isl = '<button type="button" class="island" data-jump="' + esc(nx.k) + '"><span><i class="i i-alarm"></i> ' + esc(nx.title) + "</span><b>" + (mm < 60 ? "בעוד " + mm + " דק׳" : "ב-" + hhmm(new Date(nx.ts))) + "</b></button>"; }
+      if (nx) { var mm = Math.max(1, Math.round((nx.ts - nowMs) / 60000)); isl = '<button type="button" class="island" data-jump="' + esc(nx.k) + '"><span><i class="i i-alarm"></i> ' + esc(TVG.remTtl(nx.title)) + "</span><b>" + (mm < 60 ? "בעוד " + mm + " דק׳" : "ב-" + hhmm(new Date(nx.ts))) + "</b></button>"; }
     }
     $("#main").innerHTML = isl + (nf ? "" : note) + chips + body;
     var onDay = TVG.tab === "dial" && !nf && !picking && !searching && !srchOpen;

@@ -3,6 +3,7 @@
 (function (TVG) {
   TVG.files["reminders"] = 1;
   var esc = TVG.esc;
+  TVG.remTtl = function (t) { return String(t || "").replace(/^🍿 /, ""); }; // השם נשמר עם 🍿 בשביל היומן וההתראה; על המסך בלי אימוג'י
   TVG.calUrl = calUrl;
   TVG.chName = chName;
   TVG.favBtn = favBtn;

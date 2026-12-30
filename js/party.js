@@ -202,7 +202,7 @@
     if (y) h += '<div class="pty-grp"><b><i class="i i-up"></i> בפנים (' + v.counts.yes + ')</b><div class="pty-nms">' + y + "</div></div>";
     if (m) h += '<div class="pty-grp"><b><i class="i i-maybe"></i> אולי (' + v.counts.maybe + ')</b><div class="pty-nms">' + m + "</div></div>";
     if (n) h += '<p class="credit">' + n + " לא הפעם</p>";
-    return h || '<p class="none">עדיין אף אחד לא ענה. אפשר להיות הראשונים 🙂</p>';
+    return h || '<p class="none">עדיין אף אחד לא ענה. אפשר להיות הראשונים</p>';
   }
   function hostWho(v) { // מארח: כל התשובות עם הסרה
     var rs = v.rsvps || [];
@@ -304,14 +304,14 @@
     if (!L.length) return "";
     return '<h2 class="sech"><i class="i i-party"></i> ערבי צפייה</h2>' + L.map(function (p) {
       var w = ilWall(p.at), c = countTxt(PC[p.id]);
-      return '<div class="srow k-ent"><button type="button" class="go" data-party="' + esc(p.id) + '"><span class="time">' + hhmm(w) + '</span><span class="ttl"><i class="i i-party"></i> ' + bdi(p.title) + '<br><span class="sub">ערב צפייה · ' + esc(dayShort(w)) + (c ? " · " + esc(c) : "") + "</span></span></button></div>";
+      return '<div class="srow k-ent"><button type="button" class="go" data-party="' + esc(p.id) + '"><span class="time">' + hhmm(w) + '</span><span class="ttl"><i class="i i-party"></i> ' + bdi(p.title) + '<br><span class="sub">ערב צפייה · ' + esc(dayShort(w)) + (c ? " · " + c : "") + "</span></span></button></div>";
     }).join("");
   }
   var vRems0 = TVG.vRems;
   TVG.vRems = function () { // 🍿 ערב צפייה: הערבים שלי מתחת ל"תזכורת אישית"
     var h = vRems0.apply(this, arguments), r = rows();
     if (!r) return h;
-    var m = /data-personal>[^<]*<\/button>/.exec(h);
+    var m = /data-personal>.*?<\/button>/.exec(h);
     return m ? h.slice(0, m.index + m[0].length) + r + h.slice(m.index + m[0].length) : r + h;
   };
 
